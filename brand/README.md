@@ -3,37 +3,30 @@
 CyberCat's detailed scientist mascot takes its layered green hair, mint goggles,
 ivory coat with folded cuffs and lapels, trimmed pleats and decorated boots from
 **Detailed Clover**. Green cat ears, green eyes and mint technology details keep
-CyberCat recognizable within a coherent green identity. The wordmark is live
+CyberCat recognizable in its green artwork. The interface uses neutral gray.
+The wordmark is live
 text for clear rendering in light and dark themes. Semantic success, warning and
 error colors, terminal stderr/stdout colors and neutral surfaces remain unchanged.
 
 ## Primary palette
 
-The UI primary is exactly the user-selected `#40c977` in both themes.
-Hover is an 18% white tint, and active is a 12% black shade, rounded to RGB bytes.
-Bright fills use dark green text for contrast. The saved
-[character palette reference](source/palette-reference.json) documents the artwork
-only; it does not determine the current UI primary.
-`apps/web/src/brand-theme.ts` is the shared source of truth.
+The interface uses the user's current neutral gray preference in both themes.
+`apps/web/src/brand-theme.ts` is the shared source of truth for the exact colors.
+The saved [character palette reference](source/palette-reference.json) documents
+the artwork independently of the interface palette.
 
-| Role | Light theme | Dark theme |
-| --- | --- | --- |
-| Primary fill | `#40c977` | `#40c977` |
-| Primary hover / active | `#62d38f` / `#38b169` | `#62d38f` / `#38b169` |
-| Primary button foreground | `#07381d` | `#07381d` |
-| Brand text and links | `#137c40` | `#83e5aa` |
-| Brand text hover / active | `#0f6634` / `#0b5129` | `#afefc6` / `#58d38b` |
-| Subtle brand background | `#eefbf3` | `#11291b` |
-| Brand border | `#ade7c1` | `#36764e` |
-| System log text on the dark terminal | `#83e5aa` | `#83e5aa` |
+| Role | Shared token |
+| --- | --- |
+| Primary, links, focus accents | Neutral `colorPrimary` and related text/border tokens |
+| Moving hover background | `colorPrimaryBg` |
+| Persistent selected-command background | Darker `colorPrimaryBgHover` |
+| Standard operation buttons | Neutral Button fill and text tokens |
+| Theme selector face | `colorBgContainer` |
 
-Navigation, panel icons, headings, links, selected commands, Run buttons, loading
-surfaces and streaming indicators all use this palette. A small theme algorithm
-override preserves the exact primary in both themes. Only primary Button
-foregrounds change; semantic danger foregrounds and status colors remain intact.
-The current detailed green mascot and all source artwork remain unchanged.
-Selected command descriptions use full-opacity text for readable contrast on all
-three primary fill states.
+The selected command and hover preview have independent backgrounds. Rounded
+corners, shared button sizes, motion, and keyboard shortcuts remain consistent.
+Semantic status colors and terminal stdout/stderr colors retain their meaning.
+The detailed green mascot and its source artwork remain unchanged.
 
 ![CyberCat detailed scientist mascot](CyberCatDetailed.png)
 
@@ -41,8 +34,8 @@ three primary fill states.
 | --- | --- |
 | `source/CyberCatDetailedGreen.png` | Current transparent ImageGen color-edit source |
 | `source/CyberCatDetailed.png` | Preserved initial purple-accent source for rollback |
-| `CyberCatDetailed.png` | Padded 768 x 960 full-body artwork for README and assistant empty state |
-| `CyberCatDetailedAvatar.png` | 512 x 512 portrait for panel headers |
+| `CyberCatDetailed.png` | Padded 768 x 960 full-body artwork for README and branding |
+| `CyberCatDetailedAvatar.png` | Retained 512 x 512 portrait branding asset |
 | `CyberCatDetailed.ico` | 16, 24, 32, 48, 64, 128 and 256 px browser/Windows icon |
 
 The original `CyberCat.png`, `CyberCatWithName.png`, `CyberCat4Text.png`,
@@ -79,12 +72,11 @@ the root brand PNGs and the new ICO; the Windows builder uses the same ICO.
 | --- | --- |
 | `README.md` | Full-body mascot and brand documentation link |
 | `apps/web/src/app/components/brand-title.tsx` | Shared portrait and theme-aware text wordmark |
-| `apps/web/src/app/features/selection-assistant/selection-assistant-panel.tsx` | Full-body assistant empty state |
 | `apps/web/src/brand.css` | Focused brand styles and narrow-screen layout |
-| `apps/web/src/brand-theme.ts` | Shared green theme palette with accessible text/link colors |
+| `apps/web/src/brand-theme.ts` | Shared neutral theme palette with readable text/link colors |
 | `apps/web/src/main.tsx` | Applies brand tokens and readable navigation accents |
 | `apps/web/src/app/app.tsx` | Maps brand text and terminal accents to CSS variables |
-| `apps/web/AGENTS.md` | Records the corrected green brand standard |
+| `apps/web/AGENTS.md` | Records the current neutral gray interface standard |
 | `.github/instructions/web-ui.instructions.md` | Keeps the shared web instructions aligned with the approved palette |
 | `apps/web/src/styles.css` | Imports brand styles and lays out the empty state |
 | `apps/web/src/index.html` | New favicon reference |
@@ -98,7 +90,10 @@ The added brand files are the five artwork files in the asset table above,
 this README, `export-assets.ps1`, `source/prompt.txt`, `source/green-edit-prompt.txt`,
 and `source/palette-reference.json`.
 
-## Validation
+## Historical branding validation
+
+These checks document the earlier green-artwork release and its original UI palette.
+Current interface checks belong to the active change.
 
 - Web production build, TypeScript checks and ESLint passed.
 - Service build passed (cached); no service code changed.

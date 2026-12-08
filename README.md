@@ -4,7 +4,7 @@
 	<img src="./brand/CyberCatDetailed.png" width="220" alt="CyberCat, a green-haired cat-eared scientist with goggles and a detailed ivory coat" />
 </p>
 
-CyberCat's [green theme and detailed scientist mascot](./brand/README.md) take inspiration from Detailed Clover while keeping CyberCat's cat ears and technology details.
+CyberCat uses a neutral gray interface and a [detailed scientist mascot](./brand/README.md) inspired by Detailed Clover, keeping CyberCat's cat ears and technology details.
 
 CyberCat is a small Nx workspace with:
 
@@ -43,6 +43,10 @@ Start the web app:
 npx nx serve @cyber-cat/web
 ```
 
+The web watcher refreshes TypeScript's source-file list when files are added or
+removed, avoiding the checker's stale-root TS6307 error while keeping type
+checking enabled. Run its regression checks with `npm run test:web-typecheck`.
+
 Build both apps:
 
 ```sh
@@ -74,6 +78,64 @@ is updated. The Bash commands require `bash` on your Windows `PATH` (for example
 Git Bash). Set `CYBERCAT_BASH_PATH` in the workspace `.env` if Git Bash is
 installed in a custom location. The selection features use Windows PowerShell
 and run on the local desktop.
+
+## Quick access
+
+Click **Quick search** in the navigation bar or press **Ctrl+K** (**Command+K** on macOS)
+to open CyberCat's command palette. Search tool names, saved script names, folders,
+or command text. Use **Up/Down** and **Enter**, or click a result. **Escape** closes
+the palette and returns focus to where you were.
+
+Type or paste any text to use **Ask assistant** or **Look up or translate** directly.
+The selected action submits that text and takes you to its result, keeping the
+text available in the destination input for editing or retrying. Saved commands
+run through the existing command service without opening logs or moving the page.
+Hover or focus **View output** in Command Library to preview the latest output;
+move away or press **Escape** to dismiss it. Searching for logs in the palette
+also opens this temporary preview.
+
+While the desktop app is running, **Ctrl+Shift+Space** brings CyberCat forward and
+opens the palette from another app. Configure `CYBERCAT_PALETTE_SHORTCUT` in the
+workspace `.env` and restart CyberCat to change it. The desktop shortcut uses
+Electron accelerator names, with `CommandOrControl+Shift+Space` as the default.
+If another app owns the shortcut, **Ctrl+K** and the Search button still work;
+the Search tooltip reports that the desktop shortcut is unavailable.
+
+Run palette search and desktop shortcut regression checks with `npm run test:quick-access`.
+
+## Keyboard shortcuts
+
+Press **F2** to show a numbered shortcut on every visible, enabled button, tab,
+and theme option. Type its number to activate it; **Escape** closes the hints.
+This includes copy/audio controls, recent lookups, spelling suggestions, and
+command-palette results. Hints stay inside the active dialog when one is open.
+
+| Shortcut | Action |
+| --- | --- |
+| Alt+1 / Alt+2 / Alt+3 | Commands / Selection Assistant / Translation |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous app tab |
+| Ctrl+K or Command+K | Quick search |
+| Alt+Enter | Run or submit in the current tool |
+| Alt+I | Focus the current tool's input |
+| Alt+Backspace | Clear the current filter or text when its clear button is available |
+| Alt+O | Show command output; Escape dismisses it |
+| Alt+T | Focus the theme selector; use Left/Right to choose |
+
+Buttons and tab titles show relevant shortcut hints on hover. **Tab** and
+**Shift+Tab**, followed by **Enter** or **Space**, also activate buttons normally.
+IME composition and held keys cannot repeatedly submit commands or text.
+
+Run keyboard regression checks with `npm run test:shortcuts`.
+
+## Shared animations
+
+The palette, command selection, theme selector, lookup history,
+suggestions, and content tables share the same gliding highlight. Reusable Antd
+select, segmented, modal, and table adapters live in
+[components/animation](./apps/web/src/app/components/animation/README.md).
+Markers and arrows travel inside the highlight so their motion stays synchronized.
+Reduced-motion preferences remove scaling and make selection changes immediate.
+Run geometry regression checks with `npm run test:animation`.
 
 ## Selection Speaker
 

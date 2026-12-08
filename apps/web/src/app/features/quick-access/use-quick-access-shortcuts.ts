@@ -1,0 +1,33 @@
+import { useEffect } from 'react';
+import { useQuickAccessStore } from './quick-access-store';
+
+export const useQuickAccessShortcuts = () => {
+  const open = useQuickAccessStore((state) => state.open);
+  const setDesktopShortcut = useQuickAccessStore((state) => state.setDesktopShortcut);
+
+  useEffect(() => {
+    const show = () => {
+      open();
+      requestAnimationFrame(() => document.getElementById('quick-access-search')?.focus());
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229 || event.altKey || event.shiftKey) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (!event.repeat) show();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const desktop = window.cybercat?.quickAccess;
+    const unsubscribe = desktop?.onOpen(show);
+    let active = true;
+    void desktop?.getShortcut().then(({ shortcut, available }) => {
+      if (active) setDesktopShortcut(shortcut, available);
+    }).catch(() => { /* The in-app shortcut remains available. */ });
+    return () => {
+      active = false;
+      window.removeEventListener('keydown', onKeyDown);
+      unsubscribe?.();
+    };
+  }, [open, setDesktopShortcut]);
+};

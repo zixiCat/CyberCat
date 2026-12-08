@@ -3,13 +3,13 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    gap: 15px;
+    gap: 10px;
   }
 
   .brand-title-mascot {
-    width: 60px;
-    height: 60px;
-    flex: 0 0 60px;
+    width: 50px;
+    height: 50px;
+    flex: 0 0 50px;
     object-fit: contain;
   }
 
@@ -23,8 +23,8 @@
 
   .brand-title-wordmark {
     color: var(--app-color-primary-text);
-    font-size: 18px;
-    font-weight: 750;
+    font-size: 16px;
+    font-weight: 700;
     line-height: 1;
     letter-spacing: -0.5px;
   }
@@ -42,16 +42,16 @@
   }
 
   .assistant-empty-mascot {
-    width: 140px;
-    height: 175px;
-    flex: 0 0 140px;
+    width: 70px;
+    height: 85px;
+    flex: 0 0 70px;
     object-fit: contain;
   }
 
   .assistant-empty-title {
     margin: 0 0 10px;
     color: var(--app-text);
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
   }
 
@@ -61,9 +61,9 @@
     }
 
     .brand-title-mascot {
-      width: 45px;
-      height: 45px;
-      flex-basis: 45px;
+      width: 35px;
+      height: 35px;
+      flex-basis: 35px;
     }
 
     .brand-title-wordmark {

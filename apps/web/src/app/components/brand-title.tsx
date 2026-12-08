@@ -7,8 +7,8 @@ export const BrandTitle = ({ title }: BrandTitleProps) => (
     <img
       className="brand-title-mascot"
       src="/assets/brand/CyberCatDetailedAvatar.png"
-      width={60}
-      height={60}
+      width={50}
+      height={50}
       alt=""
       aria-hidden="true"
     />

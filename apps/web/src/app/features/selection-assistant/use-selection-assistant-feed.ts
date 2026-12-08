@@ -88,7 +88,7 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
 
   const submitText = (text: string) => {
     const inputText = text.trim();
-    if (!inputText || submissionRef.current || state.entry?.status === 'loading' || state.entry?.status === 'streaming') return;
+    if (!inputText || submissionRef.current || state.entry?.status === 'loading' || state.entry?.status === 'streaming') return false;
     setSubmission({ isSubmitting: true, submissionError: '' });
     const source = new SSE(`${apiBaseUrl}/selection-assistant/run`, {
       method: 'POST',
@@ -97,6 +97,7 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
     });
     submissionRef.current = source;
     const finish = () => {
+      if (submissionRef.current !== source) return;
       submissionRef.current = null;
       source.close();
       setSubmission({ isSubmitting: false });
@@ -104,6 +105,7 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
     // Results use the shared feed so hotkey and manual updates stay in one ordered stream.
     source.addEventListener('done', finish);
     source.addEventListener('error', (event: SSEvent) => {
+      if (submissionRef.current !== source) return;
       setSubmission({ submissionError: parseSseErrorMessage(event, 'Unable to submit text. Check your connection and try again.') });
       finish();
     });
@@ -114,6 +116,7 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
       }
     });
     source.stream();
+    return true;
   };
 
   return {

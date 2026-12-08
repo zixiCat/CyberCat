@@ -3,6 +3,8 @@ import { Copy } from 'lucide-react';
 import { Children, isValidElement, type ReactNode } from 'react';
 import ReactMarkdown, { type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { AnimatedList } from '../../components/animation/animated-list';
+import { AnimatedMarkdownTable } from '../../components/animation/animated-markdown-table';
 
 interface SelectionAssistantMarkdownProps {
   outputText: string;
@@ -105,7 +107,7 @@ export const SelectionAssistantMarkdown = ({ outputText, copyEnabled }: Selectio
                 <Button
                   type="text"
                   title="Copy text"
-                  className="h-auto! max-w-full px-1! py-0! align-baseline text-left! whitespace-normal!"
+                  className="relative z-10 h-auto! max-w-full bg-transparent! px-1! py-0! align-baseline text-left! whitespace-normal! transition-none!"
                   icon={<Copy size={14} className="opacity-50" aria-hidden="true" />}
                   iconPlacement="end"
                   onClick={(event) => void copyText(event.currentTarget.innerText.trim())}
@@ -123,6 +125,7 @@ export const SelectionAssistantMarkdown = ({ outputText, copyEnabled }: Selectio
   return (
     <>
       {feedbackHolder}
+      <AnimatedList itemSelector='button[title="Copy text"]' followPointer>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -136,10 +139,12 @@ export const SelectionAssistantMarkdown = ({ outputText, copyEnabled }: Selectio
           code: ({ children }) => <code className="markdown-code">{children}</code>,
           pre: ({ children }) => <pre className="markdown-code-block">{children}</pre>,
           strong: ({ children }) => <strong className="markdown-strong">{children}</strong>,
+          table: AnimatedMarkdownTable,
         }}
       >
         {outputText}
       </ReactMarkdown>
+      </AnimatedList>
     </>
   );
 };

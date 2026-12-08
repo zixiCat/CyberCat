@@ -1,5 +1,5 @@
 import { Alert, Button, message } from 'antd';
-import { Copy, Volume2 } from 'lucide-react';
+import { AnimatedList } from '../../components/animation/animated-list';
 import type { TranslationEntry, TranslationLanguage } from './translation-api';
 
 const languages = {
@@ -46,9 +46,9 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2.5">
       {feedbackHolder}
-      <h3 className="text-2xl font-semibold wrap-anywhere" lang={source.locale}>{query}</h3>
+      <h3 className="text-xl font-semibold wrap-anywhere" lang={source.locale}>{query}</h3>
       {result.kind === 'unrecognized' ? (
         <>
           <Alert type="warning" showIcon title={result.suggestionSource === 'english-spelling'
@@ -58,14 +58,14 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
               ? 'Check the spelling or add context. Names and specialized terms may be missing from the dictionary.'
               : 'Add a sentence, surrounding code, or the intended language, then Search again.'} />
           {result.suggestions.length > 0 ? (
-            <section aria-label="Spelling suggestions" className="flex flex-col gap-5">
+            <section aria-label="Spelling suggestions" className="flex flex-col gap-2.5">
               <h4 className="font-semibold">Did you mean?</h4>
-              <div className="flex flex-wrap gap-5">
+              <AnimatedList className="flex flex-wrap gap-2.5" itemSelector="button" followPointer>
                 {result.suggestions.map((suggestion) => (
-                  <Button key={suggestion} onClick={() => onCorrection(suggestion)}
+                  <Button key={suggestion} className="relative z-10 bg-transparent! transition-none!" onClick={() => onCorrection(suggestion)}
                     aria-label={`Look up ${suggestion}`}>{suggestion}</Button>
                 ))}
-              </div>
+              </AnimatedList>
               <p className="text-(--app-text-secondary)">{result.suggestionSource === 'english-spelling'
                 ? 'Spelling suggestions from English (US and UK) dictionaries.'
                 : 'AI-generated spelling suggestions; not dictionary-verified.'}</p>
@@ -74,7 +74,7 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
             ? <p>No close spelling suggestions found. Try another spelling or a sentence for context.</p>
             : null}
           {result.suggestionSource === 'english-spelling' && (
-            <Button className="self-start" onClick={onTranslateAsWritten}>Translate as written with AI</Button>
+            <Button type="default" className="operation-button self-start" aria-label="Translate as written with AI" onClick={onTranslateAsWritten}>Translate via AI</Button>
           )}
         </>
       ) : <p className="text-(--app-text-secondary)">{result.kind === 'interpretation'
@@ -85,17 +85,17 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
           {result.interpretedAs && <p className="wrap-anywhere text-(--app-text-secondary)" lang={source.locale}>
             Interpreted as: <strong>{result.interpretedAs}</strong>
           </p>}
-          <section className="flex flex-col gap-5 border-t border-(--app-border) pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-5">
+          <section className="flex flex-col gap-2.5 border-t border-(--app-border) pt-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <h4 className="font-semibold">Translation</h4>
-              <div className="flex items-center">
-                <Button type="text" icon={<Copy size={16} />} aria-label="Copy interpretation translation"
-                  onClick={() => void copy(result.translation)}>Copy</Button>
-                <Button type="text" icon={<Volume2 size={18} />} aria-label="Play interpretation translation"
-                  onClick={() => speak(result.translation, targetLanguage)} />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button className="operation-button" aria-label="Copy interpretation translation"
+                  onClick={() => void copy(result.translation)}>Copy text</Button>
+                <Button className="operation-button" aria-label="Play interpretation translation"
+                  onClick={() => speak(result.translation, targetLanguage)}>Play audio</Button>
               </div>
             </div>
-            <p className="text-lg wrap-anywhere" lang={target.locale}>{result.translation}</p>
+            <p className="text-base wrap-anywhere" lang={target.locale}>{result.translation}</p>
             <h4 className="font-semibold">Possible meaning</h4>
             <p className="wrap-anywhere">{result.explanation}</p>
           </section>
@@ -104,9 +104,9 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
       {result.kind === 'word' && (
         <>
           <div className="flex items-center gap-1">
-            <Button type="text" icon={<Volume2 size={18} />} aria-label="Play synthesized word pronunciation"
-              onClick={() => speak(query, result.sourceLanguage)} />
-            <span className="text-lg">{result.pronunciation}</span>
+            <Button className="operation-button" aria-label="Play synthesized word pronunciation"
+              onClick={() => speak(query, result.sourceLanguage)}>Play audio</Button>
+            <span className="text-base">{result.pronunciation}</span>
           </div>
           <p className="border-b border-(--app-border) pb-2 text-(--app-text-secondary)">
             {source.label} → {target.label}
@@ -126,19 +126,19 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
           ['Casual', result.casual],
           ['Standard', result.standard],
         ] as const).map(([label, text]) => (
-          <section key={label} className="border-t border-(--app-border) pt-5">
+          <section key={label} className="border-t border-(--app-border) pt-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="rounded-md bg-(--app-color-primary-bg) px-2.5 py-1 font-semibold text-(--app-color-primary-text)">
+              <h4 className="rounded-(--app-radius-control) bg-(--app-color-primary-bg) px-2.5 py-1 font-semibold text-(--app-color-primary-text)">
                 {label} translation
               </h4>
-              <div className="flex items-center">
-                <Button type="text" icon={<Copy size={16} />} aria-label={`Copy ${label.toLowerCase()} translation`}
-                  onClick={() => void copy(text)}>Copy</Button>
-                <Button type="text" icon={<Volume2 size={18} />} aria-label={`Play ${label.toLowerCase()} translation`}
-                  onClick={() => speak(text, targetLanguage)} />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button className="operation-button" aria-label={`Copy ${label.toLowerCase()} translation`}
+                  onClick={() => void copy(text)}>Copy text</Button>
+                <Button className="operation-button" aria-label={`Play ${label.toLowerCase()} translation`}
+                  onClick={() => speak(text, targetLanguage)}>Play audio</Button>
               </div>
             </div>
-            <p className="mt-2 text-lg wrap-anywhere" lang={target.locale}>{text}</p>
+            <p className="mt-2 text-base wrap-anywhere" lang={target.locale}>{text}</p>
           </section>
         ))
       )}

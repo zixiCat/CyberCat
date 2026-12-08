@@ -37,6 +37,7 @@ const initialState: CommandConsoleState = {
 };
 
 export interface UseCommandConsoleResult {
+  commands: CommandDefinition[];
   filter: string;
   focusFilterInput: () => void;
   filterInputRef: (element: HTMLInputElement | null) => void;
@@ -78,11 +79,13 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
 
     commandSource.addEventListener('commands', (event: SSEvent) => {
       const { commands } = parseSseData<{ commands: CommandDefinition[] }>(event);
-      setState({
+      setState((previousState) => ({
         commands,
         isLoadingCommands: false,
-        selectedCommandName: commands[0]?.name ?? '',
-      });
+        selectedCommandName: commands.some((command) => command.name === previousState.selectedCommandName)
+          ? previousState.selectedCommandName
+          : commands[0]?.name ?? '',
+      }));
     });
 
     commandSource.addEventListener('error', (event: SSEvent) => {
@@ -170,21 +173,28 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
       activeRunRef.current = runSource;
 
       runSource.addEventListener('stdout', (event: SSEvent) => {
+        if (activeRunRef.current !== runSource) return;
         appendLine('stdout', parseSseData<{ text: string }>(event).text);
       });
 
       runSource.addEventListener('stderr', (event: SSEvent) => {
+        if (activeRunRef.current !== runSource) return;
         appendLine('stderr', parseSseData<{ text: string }>(event).text);
       });
 
       runSource.addEventListener('error', (event: SSEvent) => {
+        if (activeRunRef.current !== runSource) return;
+        activeRunRef.current = null;
         const fallbackMessage = 'Command failed.';
         const message = parseSseErrorMessage(event, fallbackMessage);
         appendLine('stderr', message);
         setState({ isRunning: false });
+        runSource.close();
       });
 
       runSource.addEventListener('exit', (event: SSEvent) => {
+        if (activeRunRef.current !== runSource) return;
+        activeRunRef.current = null;
         const { code, signal } = parseSseData<{ code: number | null; signal: string | null }>(event);
         appendLine('system', signal ? `Process stopped by ${signal}.` : `Process exited with code ${code ?? 0}.`);
         setState({ isRunning: false });
@@ -234,6 +244,8 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
   const filterInputRef = useHotkeys<HTMLInputElement>(
     ['enter', 'down', 'up'],
     (event) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Enter' && event.repeat) { event.preventDefault(); return; }
       switch (event.key) {
         case 'Enter':
           runSelectedFilteredCommand();
@@ -255,7 +267,7 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
   );
 
   const focusFilterInput = useCallback(() => {
-    filterInputElementRef.current?.focus();
+    filterInputElementRef.current?.focus({ preventScroll: true });
   }, []);
 
   const setFilterInputRef = useCallback(
@@ -267,6 +279,7 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
   );
 
   return {
+    commands: state.commands,
     filter: state.filter,
     focusFilterInput,
     filterInputRef: setFilterInputRef,

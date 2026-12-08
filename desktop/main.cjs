@@ -1,6 +1,7 @@
-const { app, BrowserWindow, dialog, Menu } = require('electron');
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { registerQuickAccess } = require('./quick-access.cjs');
 
 let server;
 let isClosing = false;
@@ -51,6 +52,7 @@ const openWindow = (url) => {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
   mainWindow = window;
@@ -83,6 +85,10 @@ const start = async () => {
   server = createServer({ webRoot });
   const address = await server.listen({ host: '127.0.0.1', port: 0 });
   openWindow(address);
+  registerQuickAccess({
+    app, globalShortcut, ipcMain, getWindow: () => mainWindow,
+    shortcut: process.env.CYBERCAT_PALETTE_SHORTCUT || undefined,
+  });
 };
 
 if (hasSingleInstanceLock) {

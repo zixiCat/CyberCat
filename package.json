@@ -1,10 +1,14 @@
 {
   "name": "@cyber-cat/source",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "CyberCat web and service control panel for personal scripts.",
   "license": "MIT",
   "scripts": {
     "test:input": "node --test tests/text-submit-key.test.cjs",
+    "test:shortcuts": "node --test tests/keyboard-shortcuts.test.cjs",
+    "test:web-typecheck": "node --test tests/webpack-typecheck-roots.test.cjs",
+    "test:animation": "node --test tests/selection-geometry.test.cjs",
+    "test:quick-access": "node --test tests/quick-access.test.cjs tests/desktop-quick-access.test.cjs",
     "test:selection-assistant": "node --test tests/selection-assistant.test.cjs",
     "test:translation": "node --test tests/translation.test.cjs",
     "start": "nx run-many --target=serve --projects=@cyber-cat/service,@cyber-cat/web --parallel=2 --outputStyle=stream",
@@ -19,6 +23,7 @@
   "build": {
     "appId": "com.zixicat.cybercat",
     "productName": "CyberCat",
+    "artifactName": "${productName}-Setup-${version}.${ext}",
     "npmRebuild": false,
     "directories": {
       "output": "desktop-release"
@@ -124,6 +129,7 @@
     "eslint-plugin-jsx-a11y": "6.10.1",
     "eslint-plugin-react": "7.35.0",
     "eslint-plugin-react-hooks": "5.0.0",
+    "fork-ts-checker-webpack-plugin": "9.1.0",
     "nx": "22.7.5",
     "postcss": "8.4.38",
     "react-refresh": "^0.10.0",
@@ -135,12 +141,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zixiCat/scripts.git"
+    "url": "git+https://github.com/zixiCat/CyberCat.git"
   },
   "bugs": {
-    "url": "https://github.com/zixiCat/scripts/issues"
+    "url": "https://github.com/zixiCat/CyberCat/issues"
   },
-  "homepage": "https://github.com/zixiCat/scripts#readme",
+  "homepage": "https://github.com/zixiCat/CyberCat#readme",
   "workspaces": [
     "apps/*"
   ]

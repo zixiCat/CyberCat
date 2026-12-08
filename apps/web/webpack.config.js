@@ -1,6 +1,7 @@
 const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
 const { NxReactWebpackPlugin } = require('@nx/react/webpack-plugin');
 const { codeInspectorPlugin } = require('code-inspector-plugin');
+const { createWebTypecheckPlugins } = require('./refresh-typecheck-roots.cjs');
 
 const { join } = require('path');
 
@@ -67,6 +68,8 @@ module.exports = {
     new NxAppWebpackPlugin({
       tsConfig: './tsconfig.app.json',
       compiler: 'babel',
+      // The explicit checker below refreshes roots when source files change.
+      typeCheckOptions: false,
       main: './src/main.tsx',
       index: './src/index.html',
       baseHref: '/',
@@ -92,6 +95,7 @@ module.exports = {
       // See: https://react-svgr.com/
       // svgr: false
     }),
+    ...createWebTypecheckPlugins(join(__dirname, 'tsconfig.app.json')),
     codeInspectorPlugin({
       bundler: 'webpack',
     }),

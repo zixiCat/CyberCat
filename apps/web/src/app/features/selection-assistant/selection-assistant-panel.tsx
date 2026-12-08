@@ -1,35 +1,44 @@
 import { Alert, Spin } from 'antd';
-import { Languages, LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BrandTitle } from '../../components/brand-title';
+import { useImperativeHandle, type Ref } from 'react';
+import { useSetState } from 'react-use';
 import { SelectionAssistantMarkdown } from './selection-assistant-markdown';
 import { useSelectionAssistantFeed } from './use-selection-assistant-feed';
 import { SelectionAssistantInput } from './selection-assistant-input';
 
 interface SelectionAssistantPanelProps {
   onEntry: () => void;
+  ref?: Ref<SelectionAssistantHandle>;
 }
 
-export const SelectionAssistantPanel = ({ onEntry }: SelectionAssistantPanelProps) => {
+export interface SelectionAssistantHandle {
+  submitText: (text: string) => boolean;
+}
+
+export const SelectionAssistantPanel = ({ onEntry, ref }: SelectionAssistantPanelProps) => {
   const { connectionError, entry, shortcut, submitText, submissionError, isSubmitting } = useSelectionAssistantFeed(onEntry);
+  const [{ text }, setState] = useSetState({ text: '' });
+  useImperativeHandle(ref, () => ({
+    submitText: (text) => {
+      if (!submitText(text)) return false;
+      setState({ text });
+      return true;
+    },
+  }));
   const helperMessage = shortcut
     ? `Press ${shortcut} after selecting text anywhere on Windows.`
     : 'Press the configured shortcut after selecting text anywhere on Windows.';
 
   return (
-    <section className="panel assistant-panel">
-      <header className="panel-header">
-        <div>
-          <BrandTitle title="Selection Assistant" />
-        </div>
-        <Languages className="panel-icon" aria-hidden="true" />
-      </header>
-
+    <section className="panel assistant-panel" aria-label="Selection Assistant">
       <div className="assistant-content">
         <SelectionAssistantInput
           isBusy={isSubmitting || entry?.status === 'loading' || entry?.status === 'streaming'}
           error={submissionError}
           onSubmit={submitText}
+          text={text}
+          onTextChange={(text) => setState({ text })}
         />
         <AnimatePresence mode="wait">
           {connectionError ? (
@@ -96,14 +105,6 @@ export const SelectionAssistantPanel = ({ onEntry }: SelectionAssistantPanelProp
               transition={{ duration: 0.18, ease: 'easeOut' }}
               className="assistant-empty"
             >
-              <img
-                className="assistant-empty-mascot"
-                src="/assets/brand/CyberCatDetailed.png"
-                width={140}
-                height={175}
-                alt=""
-                aria-hidden="true"
-              />
               <div>
                 <p className="assistant-empty-title">Ready when you are</p>
                 <p>Type or paste text above to get started. {helperMessage}</p>

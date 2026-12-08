@@ -1,9 +1,11 @@
 import { ThemeToggle } from '../../components/theme-toggle';
+import { QuickAccessTrigger } from '../quick-access/quick-access-trigger';
 import { Anchor } from 'antd';
-import { BookOpen, Languages, Library, ScrollText } from 'lucide-react';
+import { BookOpen, Languages, Library } from 'lucide-react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 
-const WORKSPACE_ANCHORS = ['command-library', 'execution-log', 'selection-assistant', 'translation'] as const;
+const WORKSPACE_ANCHORS = ['command-library', 'selection-assistant', 'translation'] as const;
+const WORKSPACE_LABELS = ['Command Library', 'Selection Assistant', 'Translation'] as const;
 
 export interface WorkspaceNavigationHandle {
   navigateTo: (anchor: string) => void;
@@ -18,19 +20,10 @@ const navigationItems = [
     key: 'command-library',
     href: '#command-library',
     title: (
-      <span className="navigation-label">
+      <span className="navigation-label" title="Command Library · Alt+1">
         <Library aria-hidden="true" />
-        Command Library
-      </span>
-    ),
-  },
-  {
-    key: 'execution-log',
-    href: '#execution-log',
-    title: (
-      <span className="navigation-label">
-        <ScrollText aria-hidden="true" />
-        Execution Log
+        <span className="sr-only lg:not-sr-only">Command Library</span>
+        <span className="lg:hidden" aria-hidden="true">Commands</span>
       </span>
     ),
   },
@@ -38,9 +31,10 @@ const navigationItems = [
     key: 'selection-assistant',
     href: '#selection-assistant',
     title: (
-      <span className="navigation-label">
+      <span className="navigation-label" title="Selection Assistant · Alt+2">
         <Languages aria-hidden="true" />
-        Selection Assistant
+        <span className="sr-only lg:not-sr-only">Selection Assistant</span>
+        <span className="lg:hidden" aria-hidden="true">Assistant</span>
       </span>
     ),
   },
@@ -48,7 +42,7 @@ const navigationItems = [
     key: 'translation',
     href: '#translation',
     title: (
-      <span className="navigation-label">
+      <span className="navigation-label" title="Translation · Alt+3">
         <BookOpen aria-hidden="true" />
         Translation
       </span>
@@ -67,9 +61,8 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
       );
 
       link?.click();
-      onNavigate?.(anchor);
     },
-    [onNavigate]
+    []
   );
 
   useImperativeHandle(ref, () => ({
@@ -77,8 +70,37 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
   }));
 
   useEffect(() => {
+    // Anchor does not forward native link accessibility attributes from items.
+    WORKSPACE_ANCHORS.forEach((anchor, index) => {
+      const link = anchorRef.current?.querySelector<HTMLAnchorElement>(`a[href="#${anchor}"]`);
+      link?.setAttribute('aria-keyshortcuts', `Alt+${index + 1}`);
+      link?.setAttribute('title', `${WORKSPACE_LABELS[index]} · Alt+${index + 1} · Ctrl+Tab switches tabs`);
+    });
+  }, []);
+
+  useEffect(() => {
     const moveWorkspaceTab = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || event.key !== 'Tab') {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.metaKey) {
+        return;
+      }
+
+      const directIndex = event.altKey && !event.ctrlKey && !event.shiftKey
+        ? ['1', '2', '3'].indexOf(event.key)
+        : -1;
+      const cycleTabs = event.ctrlKey && !event.altKey && event.key === 'Tab';
+      if (directIndex === -1 && !cycleTabs) return;
+      event.preventDefault();
+      if (event.repeat) return;
+
+      const dialogOpen = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], dialog[open]')).some((dialog) => {
+        const bounds = dialog.getBoundingClientRect();
+        const style = getComputedStyle(dialog);
+        return bounds.width > 0 && bounds.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+      });
+      if (dialogOpen) return;
+
+      if (directIndex !== -1) {
+        clickAnchor(WORKSPACE_ANCHORS[directIndex]);
         return;
       }
 
@@ -88,7 +110,6 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
       const direction = event.shiftKey ? -1 : 1;
       const nextIndex = (startIndex + direction + WORKSPACE_ANCHORS.length) % WORKSPACE_ANCHORS.length;
 
-      event.preventDefault();
       clickAnchor(WORKSPACE_ANCHORS[nextIndex]);
     };
 
@@ -101,7 +122,7 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
 
   return (
     <nav className="workspace-navigation" aria-label="CyberCat workspace">
-      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-5">
+      <div className="mx-auto flex min-h-12.5 w-full max-w-[1600px] items-center gap-2.5">
       <div className="workspace-navigation-inner" ref={anchorRef}>
         <Anchor
           affix={false}
@@ -109,11 +130,14 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
           items={navigationItems}
           replace
           offsetTop={52}
-          className="workspace-anchor"
-          onChange={(anchor) => onNavigate?.(anchor.slice(1))}
+          className="workspace-anchor [&_.ant-anchor-ink]:hidden! [&_.ant-anchor-link-title-active]:font-semibold"
+          onClick={(_, link) => onNavigate?.(link.href.slice(1))}
         />
       </div>
-      <ThemeToggle />
+      <div role="group" aria-label="Workspace tools" className="flex shrink-0 items-center gap-2.5">
+        <QuickAccessTrigger />
+        <ThemeToggle />
+      </div>
       </div>
     </nav>
     );

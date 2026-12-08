@@ -2,9 +2,9 @@ import { Input } from 'antd';
 import type { TextAreaProps } from 'antd/es/input/TextArea';
 import { handleTextSubmitKey } from './text-submit-key';
 
-export const textSubmitHint = 'Enter to send. Ctrl+Enter or ⌘+Enter to add a new line.';
+export const textSubmitHint = 'Enter sends · Ctrl+Enter or ⌘+Enter adds a line.';
 
-interface SubmitTextAreaProps extends Omit<TextAreaProps, 'value' | 'defaultValue' | 'onChange' | 'onKeyDown' | 'onPressEnter'> {
+export interface SubmitTextAreaProps extends Omit<TextAreaProps, 'value' | 'defaultValue' | 'onChange' | 'onKeyDown' | 'onPressEnter'> {
   value: string;
   onValueChange: (value: string) => void;
   onSubmit: () => void;

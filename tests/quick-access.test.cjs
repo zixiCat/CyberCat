@@ -1,0 +1,52 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { test } = require('node:test');
+const { transformSync } = require('esbuild');
+
+require.extensions['.ts'] = (module, filename) => module._compile(transformSync(readFileSync(filename, 'utf8'), {
+  loader: 'ts', format: 'cjs', target: 'node22',
+}).code, filename);
+const { buildQuickAccessResults } = require('../apps/web/src/app/features/quick-access/quick-access-results.ts');
+const commands = [
+  { name: 'qwen-embed-test', command: 'bash commands/xgd/qwen-embed-test.bash', folder: 'xgd' },
+  { name: 'qwen-chat-llm-test', command: 'bash commands/xgd/qwen-chat-llm-test.bash', folder: 'xgd' },
+];
+
+test('empty input offers tools without a text submission or an accidental command run', () => {
+  const results = buildQuickAccessResults(' \n ', commands);
+  assert.equal(results.length, 4);
+  assert.ok(results.every(result => result.action.kind === 'navigate'));
+});
+
+test('tool aliases and multiple search terms find the right destination', () => {
+  const tools = buildQuickAccessResults('dictionary', commands).filter(result => result.group === 'Tools');
+  assert.deepEqual(tools.map(result => result.action), [{ kind: 'navigate', anchor: 'translation' }]);
+  const output = buildQuickAccessResults('execution output', commands)[0];
+  assert.equal(output.id, 'command-output');
+  assert.deepEqual(output.action, { kind: 'navigate', anchor: 'command-output' });
+});
+
+test('command search matches names, paths, and folders independently of case and word order', () => {
+  const results = buildQuickAccessResults('EMBED XGD', commands).filter(result => result.group === 'Saved commands');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].action.command, commands[0]);
+});
+
+test('arbitrary text offers both text actions and preserves the exact request', () => {
+  const text = 'Explain this:\n  a + b = c';
+  const results = buildQuickAccessResults(`  ${text}  `, commands);
+  assert.deepEqual(results.map(result => result.action), [
+    { kind: 'assistant', text }, { kind: 'translation', text },
+  ]);
+});
+
+test('a busy command stays visible but cannot run while text actions remain available', () => {
+  const results = buildQuickAccessResults('qwen', commands, true);
+  assert.ok(results.filter(result => result.group === 'Saved commands').every(result => result.disabled));
+  assert.ok(results.filter(result => result.group === 'Actions').every(result => !result.disabled));
+});
+
+test('an unrecognized shell command cannot become an executable palette result', () => {
+  const results = buildQuickAccessResults('echo something-unlisted', commands);
+  assert.ok(results.every(result => result.action.kind !== 'command'));
+});

@@ -5,6 +5,7 @@
 
 @layer components {
   .app-shell {
+    --app-panel-min-height: 588px;
     min-height: 100vh;
     color: var(--app-text);
     background: var(--app-bg);
@@ -12,15 +13,19 @@
 
   .workspace-content {
     display: grid;
+    align-content: start;
     width: 100%;
     max-width: 1600px;
     min-height: 100vh;
     margin: 0 auto;
-    padding: 20px 20px 200px;
+    /* Keep room to scroll the last anchor below the nav without stretching its panel. */
+    padding: 20px 20px max(100px, calc(100dvh - var(--app-panel-min-height) - 52px));
     gap: 20px;
   }
 
   .workspace-section {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     scroll-margin-top: 80px;
   }
@@ -62,10 +67,11 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 0;
+    min-height: var(--app-panel-min-height);
+    flex: 1;
     overflow: hidden;
     border: 1px solid var(--app-border);
-    border-radius: 6px;
+    border-radius: var(--app-radius-surface);
     background: var(--app-surface);
   }
 
@@ -95,12 +101,17 @@
   .panel-actions {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 10px;
+  }
+
+  .operation-button.ant-btn {
+    width: 130px;
+    flex-shrink: 0;
   }
 
   .panel-icon {
-    width: 24px;
-    height: 24px;
+    width: 18px;
+    height: 18px;
     color: var(--app-color-primary);
   }
 
@@ -110,31 +121,27 @@
     font-size: 14px;
   }
 
-  .command-list-panel {
-    min-height: 420px;
-  }
-
   .command-filter {
-    padding: 12px 20px;
+    padding: 10px 20px;
     border-bottom: 1px solid var(--app-border);
   }
 
   .command-filter .ant-input-prefix svg {
-    width: 20px;
-    height: 20px;
-    color: #94a3b8;
+    width: 16px;
+    height: 16px;
+    color: var(--app-text-secondary);
   }
 
   .command-list-scroll {
-    min-height: 280px;
+    min-height: 0;
     flex: 1;
     overflow-y: auto;
-    padding: 12px;
+    padding: 10px;
   }
 
   .command-list {
     display: grid;
-    gap: 8px;
+    gap: 10px;
   }
 
   .command-option.ant-btn {
@@ -145,8 +152,8 @@
     min-width: 0;
     max-width: 100%;
     height: auto;
-    min-height: 64px;
-    padding: 12px;
+    min-height: 65px;
+    padding: 10px;
     text-align: left;
     white-space: normal !important;
   }
@@ -170,48 +177,24 @@
   }
 
   .command-value {
-    margin-top: 4px;
+    margin-top: 5px;
     overflow-wrap: anywhere;
     color: var(--app-text-secondary);
     font-family: monospace;
   }
 
-  .command-option-selected .command-value {
-    color: inherit;
-    opacity: 1;
-  }
-
-  .terminal-panel {
-    min-width: 0;
-    overflow: hidden;
-    color: #f4f4f5;
-    background: #09090b;
-    border: 1px solid #27272a;
-    border-radius: 6px;
-  }
-
-  .terminal-header {
-    padding: 20px;
-    border-bottom: 1px solid #27272a;
-  }
-
-  .terminal-header .panel-title {
-    color: #f4f4f5;
-  }
-
-  .terminal-description {
-    margin: 4px 0 0;
-    color: #a1a1aa;
-    font-size: 14px;
-  }
-
   .terminal-output {
-    height: 640px;
+    height: 300px;
+    min-height: 200px;
+    max-height: 50vh;
     padding: 20px;
     overflow: auto;
+    color: #f4f4f5;
+    background: #09090b;
+    border-radius: var(--app-radius-control);
     font-family: monospace;
     font-size: 14px;
-    line-height: 24px;
+    line-height: 22px;
   }
 
   .terminal-line {
@@ -232,10 +215,6 @@
     color: #d1fae5;
   }
 
-  .assistant-panel {
-    min-height: 520px;
-  }
-
   .assistant-content {
     min-height: 0;
     flex: 1;
@@ -251,26 +230,26 @@
   .assistant-loading {
     display: flex;
     align-items: center;
-    gap: 20px;
-    padding: 20px;
+    gap: 10px;
+    padding: 10px;
     color: var(--app-color-primary-text);
     font-size: 14px;
     background: var(--app-color-primary-bg);
     border: 1px solid var(--app-color-primary-border);
-    border-radius: 6px;
+    border-radius: var(--app-radius-control);
   }
 
   .assistant-result {
-    padding: 16px;
+    padding: 20px;
     border: 1px solid var(--app-border);
-    border-radius: 6px;
+    border-radius: var(--app-radius-surface);
   }
 
   .assistant-streaming {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 20px;
+    margin-bottom: 10px;
     color: var(--app-color-primary-text);
     font-size: 14px;
   }
@@ -286,7 +265,7 @@
   .selection-assistant-markdown {
     color: var(--app-text);
     font-size: 14px;
-    line-height: 24px;
+    line-height: 22px;
   }
 
   .streaming-caret {
@@ -302,18 +281,18 @@
     padding: 2px 4px;
     color: var(--app-text);
     background: var(--app-code-bg);
-    border-radius: 4px;
+    border-radius: var(--app-radius-detail);
     font-family: monospace;
     font-size: 14px;
   }
 
   .markdown-code-block {
-    margin: 12px 0 0;
-    padding: 16px;
+    margin: 10px 0 0;
+    padding: 10px;
     overflow-x: auto;
     color: #fafafa;
     background: #09090b;
-    border-radius: 6px;
+    border-radius: var(--app-radius-control);
     font-family: monospace;
     font-size: 14px;
   }
@@ -337,12 +316,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 20px;
-    padding: 30px 20px;
+    gap: 10px;
+    padding: 15px 10px;
     color: var(--app-text-secondary);
     font-size: 14px;
     border: 1px dashed var(--app-border);
-    border-radius: 6px;
+    border-radius: var(--app-radius-surface);
   }
 }
 
