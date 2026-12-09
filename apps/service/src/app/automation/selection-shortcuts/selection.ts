@@ -61,12 +61,12 @@ const buildSelectionScript = (): string => `
     }
 
     try {
-        if (-not ([System.Management.Automation.PSTypeName]'CyberCat.NativeInput').Type) {
+        if (-not ([System.Management.Automation.PSTypeName]'CyberFish.NativeInput').Type) {
             Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 
-namespace CyberCat {
+namespace CyberFish {
     public static class NativeInput {
         [DllImport("user32.dll", SetLastError = true)]
         private static extern void keybd_event(byte virtualKey, byte scanCode, uint flags, UIntPtr extraInfo);
@@ -83,7 +83,7 @@ namespace CyberCat {
 '@
         }
 
-        [CyberCat.NativeInput]::CopySelection()
+        [CyberFish.NativeInput]::CopySelection()
 
         $text = $null
         # Some applications update the clipboard asynchronously.

@@ -6,14 +6,14 @@ export const BrandTitle = ({ title }: BrandTitleProps) => (
   <div className="brand-title">
     <img
       className="brand-title-mascot"
-      src="/assets/brand/CyberCatDetailedAvatar.png"
+      src="/assets/brand/CyberFish.png"
       width={50}
       height={50}
       alt=""
       aria-hidden="true"
     />
     <div className="brand-title-copy">
-      <span className="brand-title-wordmark">Cyber<span>Cat</span></span>
+      <span className="brand-title-wordmark">Cyber<span>Fish</span></span>
       <h2 className="panel-title">{title}</h2>
     </div>
   </div>

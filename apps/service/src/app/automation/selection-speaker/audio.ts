@@ -1,5 +1,4 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import ffplayStatic = require('ffplay-static');
 
@@ -19,7 +18,15 @@ const getFfplayPath = (): string => {
   return existsSync(packagedPath) ? packagedPath : ffplayStatic.default;
 };
 
-const startFfplay = (): ChildProcessWithoutNullStreams => {
+type PlaybackProcess = {
+  child: ChildProcessWithoutNullStreams;
+  finished: Promise<void>;
+  inputEnded: boolean;
+  closed: boolean;
+  closing: boolean;
+};
+
+const startFfplay = (controller: AbortController): PlaybackProcess => {
   const playbackProcess = spawn(getFfplayPath(), [
     '-nodisp',
     '-autoexit',
@@ -30,18 +37,72 @@ const startFfplay = (): ChildProcessWithoutNullStreams => {
     '-i', 'pipe:0',
   ]);
 
+  let resolveFinished!: () => void;
+  const player: PlaybackProcess = {
+    child: playbackProcess,
+    finished: new Promise<void>((resolve) => { resolveFinished = resolve; }),
+    inputEnded: false,
+    closed: false,
+    closing: false,
+  };
+  const onError = (error: Error): void => { controller.abort(error); };
+
+  playbackProcess.on('error', onError);
+  playbackProcess.stdin.on('error', onError);
+  playbackProcess.stdout.on('error', onError);
+  playbackProcess.stderr.on('error', onError);
+  playbackProcess.stdin.on('close', () => {
+    if (!player.inputEnded) {
+      controller.abort(new Error('Audio playback input closed before the audio stream completed.'));
+    }
+  });
+  playbackProcess.on('close', (exitCode, signal) => {
+    player.closed = true;
+    if (exitCode !== 0 || signal) {
+      controller.abort(new Error(`Audio playback exited with ${signal ? `signal ${signal}` : `code ${exitCode}`}.`));
+    } else if (!player.inputEnded) {
+      controller.abort(new Error('Audio playback stopped before the audio stream completed.'));
+    }
+    resolveFinished();
+  });
+
   playbackProcess.stdout.resume();
   playbackProcess.stderr.resume();
-  return playbackProcess;
+  return player;
 };
 
-const writePcm = async (
-  playbackProcess: ChildProcessWithoutNullStreams,
-  pcm: Buffer
-): Promise<void> => {
-  if (!playbackProcess.stdin.write(pcm)) {
-    await once(playbackProcess.stdin, 'drain');
-  }
+const interruptible = <T>(operation: Promise<T>, signal: AbortSignal): Promise<T> => {
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = (): void => { reject(signal.reason); };
+    operation.then(
+      (value) => { signal.removeEventListener('abort', onAbort); resolve(value); },
+      (error) => { signal.removeEventListener('abort', onAbort); reject(error); }
+    );
+    if (signal.aborted) onAbort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  });
+};
+
+const writePcm = (player: PlaybackProcess, pcm: Buffer, signal: AbortSignal): Promise<void> => {
+  signal.throwIfAborted();
+  return new Promise<void>((resolve, reject) => {
+    const stdin = player.child.stdin;
+    const finish = (error?: unknown): void => {
+      stdin.removeListener('drain', onDrain);
+      signal.removeEventListener('abort', onAbort);
+      if (error) reject(error);
+      else resolve();
+    };
+    const onDrain = (): void => { finish(); };
+    const onAbort = (): void => { finish(signal.reason); };
+    stdin.once('drain', onDrain);
+    signal.addEventListener('abort', onAbort, { once: true });
+    try {
+      if (stdin.write(pcm)) finish();
+    } catch (error) {
+      finish(error);
+    }
+  });
 };
 
 export const extractPcm16 = (audioData: Buffer): Buffer => {
@@ -76,62 +137,84 @@ export type AudioPlayback = {
 };
 
 export const createAudioPlayback = (): AudioPlayback => {
-  let activeProcess: ChildProcessWithoutNullStreams | null = null;
+  type PlaybackRun = { controller: AbortController; player: PlaybackProcess | null; canceled: boolean };
+  let activeRun: PlaybackRun | null = null;
+  let stopped = false;
+
+  const closePlayer = (player: PlaybackProcess | null): void => {
+    if (!player || player.closed || player.closing) return;
+    player.closing = true;
+    player.child.stdin.destroy();
+    player.child.kill();
+  };
+
+  const cancel = (run: PlaybackRun | null): void => {
+    if (!run) return;
+    run.canceled = true;
+    run.controller.abort();
+    closePlayer(run.player);
+  };
 
   const stop = (): void => {
-    activeProcess?.stdin.destroy();
-    activeProcess?.kill();
-    activeProcess = null;
+    stopped = true;
+    cancel(activeRun);
   };
 
   const play = async (audioChunks: AsyncIterable<Buffer>): Promise<void> => {
-    stop();
+    if (stopped) return;
+    cancel(activeRun);
+    const run: PlaybackRun = { controller: new AbortController(), player: null, canceled: false };
+    activeRun = run;
+    const signal = run.controller.signal;
+    const iterator = audioChunks[Symbol.asyncIterator]();
+    let streamCompleted = false;
 
     let bufferedBytes = 0;
     let startupChunks: Buffer[] = [];
-    let playbackProcess: ChildProcessWithoutNullStreams | null = null;
 
-    for await (const audioChunk of audioChunks) {
-      const pcm = extractPcm16(audioChunk);
+    const flushStartup = async (): Promise<void> => {
+      signal.throwIfAborted();
+      run.player = startFfplay(run.controller);
+      await writePcm(run.player, Buffer.concat([EDGE_SILENCE, ...startupChunks]), signal);
+      startupChunks = [];
+    };
 
-      if (!playbackProcess) {
-        startupChunks.push(pcm);
-        bufferedBytes += pcm.length;
-
-        if (bufferedBytes < STARTUP_BUFFER_BYTES) {
-          continue;
+    try {
+      while (true) {
+        const next = await interruptible(iterator.next(), signal);
+        signal.throwIfAborted();
+        if (next.done) {
+          streamCompleted = true;
+          break;
         }
+        const pcm = extractPcm16(next.value);
+        if (pcm.length === 0) continue;
 
-        playbackProcess = startFfplay();
-        activeProcess = playbackProcess;
-        await writePcm(playbackProcess, Buffer.concat([EDGE_SILENCE, ...startupChunks]));
-        startupChunks = [];
-        continue;
+        if (!run.player) {
+          startupChunks.push(pcm);
+          bufferedBytes += pcm.length;
+          if (bufferedBytes >= STARTUP_BUFFER_BYTES) await flushStartup();
+        } else {
+          await writePcm(run.player, pcm, signal);
+        }
       }
 
-      await writePcm(playbackProcess, pcm);
-    }
-
-    if (!playbackProcess && startupChunks.length > 0) {
-      playbackProcess = startFfplay();
-      activeProcess = playbackProcess;
-      await writePcm(playbackProcess, Buffer.concat([EDGE_SILENCE, ...startupChunks]));
-    }
-
-    if (!playbackProcess) {
-      return;
-    }
-
-    await writePcm(playbackProcess, EDGE_SILENCE);
-    playbackProcess.stdin.end();
-    const [exitCode] = await once(playbackProcess, 'close');
-
-    if (activeProcess === playbackProcess) {
-      activeProcess = null;
-    }
-
-    if (exitCode !== 0 && exitCode !== null) {
-      throw new Error(`Audio playback exited with code ${exitCode}.`);
+      if (!run.player && startupChunks.length > 0) await flushStartup();
+      if (!run.player) return;
+      await writePcm(run.player, EDGE_SILENCE, signal);
+      run.player.inputEnded = true;
+      run.player.child.stdin.end();
+      await interruptible(run.player.finished, signal);
+    } catch (error) {
+      if (!run.canceled) throw error;
+    } finally {
+      closePlayer(run.player);
+      if (!streamCompleted) {
+        try {
+          void Promise.resolve(iterator.return?.()).catch(() => undefined);
+        } catch { /* The source may already have failed or closed. */ }
+      }
+      if (activeRun === run) activeRun = null;
     }
   };
 

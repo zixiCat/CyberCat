@@ -121,7 +121,7 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
   }, [clickAnchor]);
 
   return (
-    <nav className="workspace-navigation" aria-label="CyberCat workspace">
+    <nav className="workspace-navigation" aria-label="CyberFish workspace">
       <div className="mx-auto flex min-h-12.5 w-full max-w-[1600px] items-center gap-2.5">
       <div className="workspace-navigation-inner" ref={anchorRef}>
         <Anchor

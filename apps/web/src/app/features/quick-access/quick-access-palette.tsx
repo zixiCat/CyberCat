@@ -1,5 +1,5 @@
 import { Alert, Button, Input, theme, type InputRef } from 'antd';
-import { Cat, CornerDownLeft, Search } from 'lucide-react';
+import { CornerDownLeft, Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { useSetState } from 'react-use';
 import type { CommandDefinition } from '../commands/types';
@@ -88,7 +88,7 @@ export const QuickAccessPalette = ({ commands, isLoadingCommands, isRunning, onA
           if (selectedOptionId) document.getElementById(selectedOptionId)?.scrollIntoView({ block: 'nearest' });
         }
       }}
-      title={<span className="sr-only">Search CyberCat</span>}
+      title={<span className="sr-only">Search CyberFish</span>}
       classNames={{ header: 'sr-only' }}
       styles={{ container: { padding: 0, borderRadius: token.borderRadiusLG, overflow: 'hidden' } }}
       style={{ top: 'min(12vh, 90px)' }}
@@ -106,8 +106,8 @@ export const QuickAccessPalette = ({ commands, isLoadingCommands, isRunning, onA
             classNames={{ root: 'min-w-0 flex-1 rounded-none! p-0!', input: 'text-sm!' }}
             value={query}
             maxLength={4000}
-            placeholder="Search CyberCat or type text…"
-            aria-label="Search CyberCat or type text"
+            placeholder="Search CyberFish or type text…"
+            aria-label="Search CyberFish or type text"
             role="combobox"
             aria-autocomplete="list"
             aria-expanded={isOpen}
@@ -184,7 +184,7 @@ export const QuickAccessPalette = ({ commands, isLoadingCommands, isRunning, onA
         </AnimatedList>
         {error && <div className="px-3.75 pb-2.5"><Alert type="info" showIcon title={error} /></div>}
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-(--quick-access-border) px-3.75 py-1.25 text-(--quick-access-muted)">
-          <span className="flex items-center gap-2.5"><Cat size={16} aria-hidden="true" className="text-(--quick-access-brand)" />CyberCat</span>
+          <span className="flex items-center gap-2.5"><img src="/assets/brand/CyberFish.png" width={20} height={20} alt="" aria-hidden="true" className="size-5 object-contain" />CyberFish</span>
           <span className="flex flex-wrap gap-2.5"><span>↑ ↓ Choose</span><span>↵ Select</span><span>F2 Shortcuts</span><span>Esc Close</span></span>
         </div>
       </div>

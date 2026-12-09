@@ -7,7 +7,7 @@ ipcRenderer.on('quick-access:open', () => {
   for (const listener of listeners) listener();
 });
 
-contextBridge.exposeInMainWorld('cybercat', {
+const desktopBridge = {
   quickAccess: {
     getShortcut: () => ipcRenderer.invoke('quick-access:shortcut'),
     onOpen: (callback) => {
@@ -19,4 +19,8 @@ contextBridge.exposeInMainWorld('cybercat', {
       return () => listeners.delete(callback);
     },
   },
-});
+};
+
+contextBridge.exposeInMainWorld('cyberfishDesktop', desktopBridge);
+// Keep older renderer builds usable during an upgrade.
+contextBridge.exposeInMainWorld('cybercat', desktopBridge);

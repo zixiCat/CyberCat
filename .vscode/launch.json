@@ -4,14 +4,14 @@
     {
       "type": "editor-browser",
       "request": "launch",
-      "name": "CyberCat Web",
+      "name": "CyberFish Web",
       "url": "http://localhost:2222",
       "webRoot": "${workspaceFolder}/apps/web",
       "sourceMaps": true,
-      "preLaunchTask": "CyberCat Web Server"
+      "preLaunchTask": "CyberFish Web Server"
     },
     {
-      "name": "CyberCat Service",
+      "name": "CyberFish Service",
       "type": "node",
       "request": "launch",
       "runtimeExecutable": "${env:USERPROFILE}\\scoop\\shims\\fnm.exe",
@@ -22,8 +22,8 @@
   ],
   "compounds": [
     {
-      "name": "CyberCat Full Stack",
-      "configurations": ["CyberCat Service", "CyberCat Web"],
+      "name": "CyberFish Full Stack",
+      "configurations": ["CyberFish Service", "CyberFish Web"],
       "stopAll": true
     }
   ]

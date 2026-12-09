@@ -4,6 +4,7 @@ import { SSE, type SSEvent } from 'sse.js';
 import { matchSorter } from 'match-sorter';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { apiBaseUrl } from '../../api-base-url';
+import { petEvents } from '../pet/pet-activity';
 import type { CommandConsoleState, CommandDefinition, TerminalLine } from './types';
 
 const parseSseData = <T,>(event: SSEvent): T => JSON.parse(String(event.data)) as T;
@@ -55,6 +56,7 @@ export interface UseCommandConsoleResult {
 export const useCommandConsole = (): UseCommandConsoleResult => {
   const nextLineIdRef = useRef(1);
   const activeRunRef = useRef<SSE | null>(null);
+  const petRunRef = useRef<number | null>(null);
   const filterInputElementRef = useRef<HTMLInputElement | null>(null);
   const [state, setState] = useSetState<CommandConsoleState>(initialState);
 
@@ -99,7 +101,11 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
 
     return () => {
       commandSource.close();
-      activeRunRef.current?.close();
+      const activeRun = activeRunRef.current;
+      activeRunRef.current = null;
+      activeRun?.close();
+      if (petRunRef.current !== null) petEvents.finish('command', petRunRef.current, 'cancelled');
+      petRunRef.current = null;
     };
   }, [appendLine, setState]);
 
@@ -150,11 +156,10 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
 
   const runCommand = useCallback(
     (commandToRun: CommandDefinition | undefined = selectedCommand) => {
-      if (!commandToRun || state.isRunning) {
+      if (!commandToRun || state.isRunning || activeRunRef.current) {
         return;
       }
 
-      activeRunRef.current?.close();
       setState({
         isRunning: true,
         terminalLines: [
@@ -171,6 +176,8 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
       });
 
       activeRunRef.current = runSource;
+      const activityId = petEvents.start('command', 'working');
+      petRunRef.current = activityId;
 
       runSource.addEventListener('stdout', (event: SSEvent) => {
         if (activeRunRef.current !== runSource) return;
@@ -185,6 +192,8 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
       runSource.addEventListener('error', (event: SSEvent) => {
         if (activeRunRef.current !== runSource) return;
         activeRunRef.current = null;
+        petEvents.finish('command', activityId, 'error');
+        petRunRef.current = null;
         const fallbackMessage = 'Command failed.';
         const message = parseSseErrorMessage(event, fallbackMessage);
         appendLine('stderr', message);
@@ -196,6 +205,8 @@ export const useCommandConsole = (): UseCommandConsoleResult => {
         if (activeRunRef.current !== runSource) return;
         activeRunRef.current = null;
         const { code, signal } = parseSseData<{ code: number | null; signal: string | null }>(event);
+        petEvents.finish('command', activityId, code === 0 && !signal ? 'success' : 'error');
+        petRunRef.current = null;
         appendLine('system', signal ? `Process stopped by ${signal}.` : `Process exited with code ${code ?? 0}.`);
         setState({ isRunning: false });
         runSource.close();

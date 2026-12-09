@@ -1,10 +1,11 @@
 import { Alert, Button, Spin } from 'antd';
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { useSetState } from 'react-use';
 import { TextComposer } from '../../components/text-composer';
 import { AnimatedList } from '../../components/animation/animated-list';
 import { readTranslationHistory, searchTranslation, type TranslationEntry } from './translation-api';
 import { TranslationResult } from './translation-result';
+import { petEvents } from '../pet/pet-activity';
 
 interface TranslationState {
   input: string;
@@ -38,7 +39,15 @@ export const TranslationPanel = ({ ref }: TranslationPanelProps) => {
   });
   const historyRequest = useRef<AbortController | null>(null);
   const activeSearch = useRef<AbortController | null>(null);
+  const searchActivity = useRef<number | null>(null);
   const resultRegion = useRef<HTMLDivElement | null>(null);
+
+  const cancelSearch = useCallback(() => {
+    activeSearch.current?.abort();
+    activeSearch.current = null;
+    if (searchActivity.current !== null) petEvents.finish('translation', searchActivity.current, 'cancelled');
+    searchActivity.current = null;
+  }, []);
 
   useEffect(() => {
     if (state.entry) {
@@ -63,17 +72,19 @@ export const TranslationPanel = ({ ref }: TranslationPanelProps) => {
     );
     return () => {
       controller.abort();
-      activeSearch.current?.abort();
+      cancelSearch();
     };
-  }, [setState]);
+  }, [cancelSearch, setState]);
 
   const search = async (query = state.input.trim(), translateAsWritten = false) => {
     if (!query) {
       return;
     }
-    activeSearch.current?.abort();
+    cancelSearch();
     const controller = new AbortController();
     activeSearch.current = controller;
+    const activityId = petEvents.start('translation', 'reading');
+    searchActivity.current = activityId;
     setState({ searching: true, error: '', entry: null, lookupQuery: query, translateAsWritten });
     try {
       const { entry, history } = await searchTranslation(query, controller.signal, translateAsWritten);
@@ -82,15 +93,19 @@ export const TranslationPanel = ({ ref }: TranslationPanelProps) => {
       }
       historyRequest.current?.abort();
       setState({ entry, history, historyStatus: 'ready' });
+      petEvents.finish('translation', activityId, 'success');
     } catch (error) {
       if (!controller.signal.aborted && activeSearch.current === controller) {
         setState({ error: error instanceof Error ? error.message : 'Could not complete the lookup.' });
+        petEvents.finish('translation', activityId, 'error');
       }
     } finally {
       const isCurrent = activeSearch.current === controller;
       if (isCurrent) {
         activeSearch.current = null;
+        searchActivity.current = null;
       }
+      petEvents.finish('translation', activityId, 'cancelled');
       if (!controller.signal.aborted && isCurrent) {
         setState({ searching: false });
       }
@@ -118,8 +133,7 @@ export const TranslationPanel = ({ ref }: TranslationPanelProps) => {
           maxLength={4000}
           value={state.input}
           onValueChange={(input) => {
-            activeSearch.current?.abort();
-            activeSearch.current = null;
+            cancelSearch();
             setState({ input, entry: null, error: '', searching: false, lookupQuery: '' });
           }}
           onSubmit={() => void search()}
@@ -155,7 +169,8 @@ export const TranslationPanel = ({ ref }: TranslationPanelProps) => {
               {state.history.map((entry) => (
                 <Button key={entry.query} className="relative z-10 max-w-full bg-transparent! transition-none!" title={entry.query}
                   onClick={() => {
-                    setState({ input: entry.query, error: '', lookupQuery: entry.query });
+                    cancelSearch();
+                    setState({ input: entry.query, error: '', lookupQuery: entry.query, searching: false });
                     if (entry.result.kind === 'unrecognized') {
                       void search(entry.query);
                     } else {

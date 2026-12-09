@@ -1,7 +1,7 @@
 {
-  "name": "@cyber-cat/source",
-  "version": "1.0.11",
-  "description": "CyberCat web and service control panel for personal scripts.",
+  "name": "@cyber-fish/source",
+  "version": "1.0.12",
+  "description": "CyberFish web and service control panel for personal scripts.",
   "license": "MIT",
   "scripts": {
     "test:input": "node --test tests/text-submit-key.test.cjs",
@@ -10,11 +10,13 @@
     "test:animation": "node --test tests/selection-geometry.test.cjs",
     "test:quick-access": "node --test tests/quick-access.test.cjs tests/desktop-quick-access.test.cjs",
     "test:selection-assistant": "node --test tests/selection-assistant.test.cjs",
+    "test:speech": "node --test tests/selection-speaker.test.cjs tests/selection-speaker-playback.test.cjs tests/selection-speaker-plugin.test.cjs tests/speech-route.test.cjs",
+    "test:pet": "node --test tests/pet-*.test.cjs",
     "test:translation": "node --test tests/translation.test.cjs",
-    "start": "nx run-many --target=serve --projects=@cyber-cat/service,@cyber-cat/web --parallel=2 --outputStyle=stream",
-    "start:web": "nx serve web",
-    "start:service": "nx serve service",
-    "desktop:build": "nx run-many --target=build --projects=@cyber-cat/service,@cyber-cat/web --parallel=2",
+    "start": "nx run-many --target=serve --projects=@cyber-fish/service,@cyber-fish/web --parallel=2 --outputStyle=stream",
+    "start:web": "nx serve @cyber-fish/web",
+    "start:service": "nx serve @cyber-fish/service",
+    "desktop:build": "nx run-many --target=build --projects=@cyber-fish/service,@cyber-fish/web --parallel=2",
     "desktop:start": "npm run desktop:build && electron .",
     "desktop:pack": "npm run desktop:build && node desktop/package.cjs --dir",
     "desktop:dist": "npm run desktop:build && node desktop/package.cjs --win nsis"
@@ -22,7 +24,7 @@
   "main": "desktop/main.cjs",
   "build": {
     "appId": "com.zixicat.cybercat",
-    "productName": "CyberCat",
+    "productName": "CyberFish",
     "artifactName": "${productName}-Setup-${version}.${ext}",
     "npmRebuild": false,
     "directories": {
@@ -54,7 +56,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "brand/CyberCatDetailed.ico"
+      "icon": "brand/CyberFish.ico"
     }
   },
   "private": true,
@@ -91,6 +93,7 @@
     "sse.js": "^2.8.0",
     "typescript": "~6.0.3",
     "uiohook-napi": "^1.5.5",
+    "ws": "^8.23.1",
     "zustand": "^5.0.10"
   },
   "devDependencies": {
@@ -141,12 +144,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zixiCat/CyberCat.git"
+    "url": "git+https://github.com/zixiCat/CyberFish.git"
   },
   "bugs": {
-    "url": "https://github.com/zixiCat/CyberCat/issues"
+    "url": "https://github.com/zixiCat/CyberFish/issues"
   },
-  "homepage": "https://github.com/zixiCat/CyberCat#readme",
+  "homepage": "https://github.com/zixiCat/CyberFish#readme",
   "workspaces": [
     "apps/*"
   ]

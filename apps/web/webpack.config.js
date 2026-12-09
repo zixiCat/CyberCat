@@ -6,7 +6,7 @@ const { createWebTypecheckPlugins } = require('./refresh-typecheck-roots.cjs');
 const { join } = require('path');
 
 const backendUnavailableMessage = JSON.stringify({
-  message: 'CyberCat service is unavailable. Start the service on http://localhost:3333 and retry.',
+  message: 'CyberFish service is unavailable. Start the service on http://localhost:3333 and retry.',
 });
 
 const isSseRequest = (req) => {
@@ -76,13 +76,18 @@ module.exports = {
       assets: [
         {
           input: "../../brand",
-          glob: "CyberCatDetailed.ico",
+          glob: "CyberFish.ico",
           output: ".",
         },
         "./src/assets",
         {
           input: "../../brand",
           glob: "*.png",
+          output: "assets/brand",
+        },
+        {
+          input: "../../brand",
+          glob: "NOTICE.md",
           output: "assets/brand",
         },
       ],

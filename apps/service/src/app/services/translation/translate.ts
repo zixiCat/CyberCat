@@ -45,15 +45,19 @@ Return the interpretation format for meaningful text. Use unrecognized only when
     timeout: 45_000,
     maxRetries: 0,
   });
-  const completion = await client.chat.completions.create({
+  const response = await client.responses.create({
     model: config.model,
-    temperature: 0.2,
-    messages: [
-      { role: 'system', content: systemPrompt + interpretationPrompt },
-      { role: 'user', content: query },
-    ],
+    store: false,
+    instructions: systemPrompt + interpretationPrompt,
+    input: query,
   });
-  const content = completion.choices[0]?.message.content?.trim() ?? '';
+  if (response.status === 'incomplete') {
+    throw responseError('The translation provider returned an incomplete answer. Try again or add context.');
+  }
+  if (response.status !== 'completed') {
+    throw responseError('The translation provider could not complete the answer. Try again or add context.');
+  }
+  const content = response.output_text?.trim() ?? '';
   if (!content) {
     throw responseError('The translation provider returned no answer. Try again or add a sentence for context.');
   }

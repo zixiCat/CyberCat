@@ -1,5 +1,8 @@
 const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space';
 
+const readPaletteShortcut = (env = process.env) =>
+  env.CYBERFISH_PALETTE_SHORTCUT?.trim() || env.CYBERCAT_PALETTE_SHORTCUT?.trim() || undefined;
+
 const registerQuickAccess = ({ app, globalShortcut, ipcMain, getWindow, shortcut = DEFAULT_SHORTCUT }) => {
   const open = () => {
     const window = getWindow();
@@ -18,9 +21,9 @@ const registerQuickAccess = ({ app, globalShortcut, ipcMain, getWindow, shortcut
   try {
     available = globalShortcut.register(shortcut, open);
   } catch (error) {
-    console.warn('CyberCat quick-access shortcut is invalid:', error.message);
+    console.warn('CyberFish quick-access shortcut is invalid:', error.message);
   }
-  if (!available) console.warn(`CyberCat could not register ${shortcut}. Use Ctrl+K inside the app.`);
+  if (!available) console.warn(`CyberFish could not register ${shortcut}. Use Ctrl+K inside the app.`);
 
   const displayShortcut = shortcut.replace(/CommandOrControl/gi, process.platform === 'darwin' ? 'Cmd' : 'Ctrl').replace(/Control/gi, 'Ctrl');
   ipcMain.handle('quick-access:shortcut', (event) => {
@@ -34,4 +37,4 @@ const registerQuickAccess = ({ app, globalShortcut, ipcMain, getWindow, shortcut
   return { open };
 };
 
-module.exports = { DEFAULT_SHORTCUT, registerQuickAccess };
+module.exports = { DEFAULT_SHORTCUT, readPaletteShortcut, registerQuickAccess };

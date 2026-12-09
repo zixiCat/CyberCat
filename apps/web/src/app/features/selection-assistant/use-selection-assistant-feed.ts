@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useSetState } from 'react-use';
 import { SSE, type SSEvent } from 'sse.js';
 import { apiBaseUrl } from '../../api-base-url';
+import { petEvents, type PetActivityResult } from '../pet/pet-activity';
 import type {
   SelectionAssistantEntry,
   SelectionAssistantFeedState,
@@ -42,9 +43,50 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
   useEffect(() => {
     const source = new SSE(`${apiBaseUrl}/selection-assistant/stream`, { autoReconnect: true });
     sourceRef.current = source;
+    let activity: { entryId: string; id: number } | null = null;
+    const finishedEntries = new Set<string>();
+    const rememberFinished = (entryId: string) => {
+      finishedEntries.add(entryId);
+      const oldest = finishedEntries.values().next().value;
+      if (finishedEntries.size > 256 && oldest !== undefined) finishedEntries.delete(oldest);
+    };
+    const finishActivity = (result: PetActivityResult) => {
+      if (activity) petEvents.finish('assistant', activity.id, result);
+      activity = null;
+    };
+    const syncActivity = (entry: SelectionAssistantEntry | null, snapshot = false) => {
+      if (!entry) {
+        if (activity) rememberFinished(activity.entryId);
+        finishActivity('cancelled');
+        return;
+      }
+      if (finishedEntries.has(entry.id)) return;
+      const terminal = entry.status === 'complete' || entry.status === 'error';
+      if (!terminal) {
+        if (activity?.entryId !== entry.id) {
+          if (activity) rememberFinished(activity.entryId);
+          finishActivity('cancelled');
+          activity = { entryId: entry.id, id: petEvents.start('assistant', 'thinking') };
+        }
+      } else {
+        if (activity && activity.entryId !== entry.id && !snapshot) return;
+        const result = entry.status === 'complete' ? 'success' : 'error';
+        if (activity?.entryId === entry.id) {
+          // Snapshots restore current state without replaying a historical result.
+          finishActivity(snapshot ? 'cancelled' : result);
+        } else {
+          if (activity) rememberFinished(activity.entryId);
+          finishActivity('cancelled');
+          if (!snapshot) petEvents.react(result === 'success' ? 'happy' : 'sad');
+        }
+        rememberFinished(entry.id);
+      }
+    };
 
     source.addEventListener('snapshot', (event: SSEvent) => {
+      if (sourceRef.current !== source) return;
       const snapshot = parseSseData<SelectionAssistantSnapshot>(event);
+      syncActivity(snapshot.entry, true);
 
       setState({
         connectionError: '',
@@ -55,7 +97,9 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
     });
 
     source.addEventListener('entry', (event: SSEvent) => {
+      if (sourceRef.current !== source) return;
       const { entry } = parseSseData<{ entry: SelectionAssistantEntry }>(event);
+      syncActivity(entry);
 
       setState({
         connectionError: '',
@@ -66,6 +110,8 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
     });
 
     source.addEventListener('error', (event: SSEvent) => {
+      if (sourceRef.current !== source) return;
+      finishActivity('error');
       const fallbackMessage = 'Unable to connect to the selection assistant stream.';
       const message = parseSseErrorMessage(event, fallbackMessage);
 
@@ -78,8 +124,9 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
     source.stream();
 
     return () => {
-      source.close();
       sourceRef.current = null;
+      source.close();
+      finishActivity('cancelled');
       const submission = submissionRef.current;
       submissionRef.current = null;
       submission?.close();
@@ -106,11 +153,13 @@ export const useSelectionAssistantFeed = (onEntry: () => void) => {
     source.addEventListener('done', finish);
     source.addEventListener('error', (event: SSEvent) => {
       if (submissionRef.current !== source) return;
+      petEvents.react('sad');
       setSubmission({ submissionError: parseSseErrorMessage(event, 'Unable to submit text. Check your connection and try again.') });
       finish();
     });
     source.addEventListener('readystatechange', () => {
       if (source.readyState === SSE.CLOSED && submissionRef.current === source) {
+        petEvents.react('sad');
         setSubmission({ submissionError: 'The submission connection closed. Check the result below before retrying.' });
         finish();
       }

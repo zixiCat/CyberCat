@@ -1,6 +1,7 @@
 import { Alert, Button, message } from 'antd';
 import { AnimatedList } from '../../components/animation/animated-list';
-import type { TranslationEntry, TranslationLanguage } from './translation-api';
+import type { TranslationEntry } from './translation-api';
+import { useSpeechPlayback } from '../speech/use-speech-playback';
 
 const languages = {
   en: { label: 'English', locale: 'en-US' },
@@ -15,26 +16,10 @@ interface TranslationResultProps {
 
 export const TranslationResult = ({ entry: { query, result }, onCorrection, onTranslateAsWritten }: TranslationResultProps) => {
   const [feedback, feedbackHolder] = message.useMessage();
+  const { speak, activeText } = useSpeechPlayback(query, (error) => { void feedback.error(error); });
   const source = languages[result.sourceLanguage];
   const targetLanguage = result.sourceLanguage === 'en' ? 'zh' : 'en';
   const target = languages[targetLanguage];
-
-  const speak = (text: string, language: TranslationLanguage) => {
-    const synthesis = window.speechSynthesis;
-    if (!synthesis) {
-      void feedback.error('Speech playback is unavailable.');
-      return;
-    }
-    const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = languages[language].locale;
-    speech.onerror = (event) => {
-      if (event.error !== 'canceled' && event.error !== 'interrupted') {
-        void feedback.error(`Could not play audio. Check that a ${languages[language].label} voice is installed.`);
-      }
-    };
-    synthesis.cancel();
-    synthesis.speak(speech);
-  };
 
   const copy = async (text: string) => {
     try {
@@ -92,7 +77,8 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
                 <Button className="operation-button" aria-label="Copy interpretation translation"
                   onClick={() => void copy(result.translation)}>Copy text</Button>
                 <Button className="operation-button" aria-label="Play interpretation translation"
-                  onClick={() => speak(result.translation, targetLanguage)}>Play audio</Button>
+                  aria-pressed={activeText === result.translation}
+                  onClick={() => speak(result.translation)}>{activeText === result.translation ? 'Stop audio' : 'Play audio'}</Button>
               </div>
             </div>
             <p className="text-base wrap-anywhere" lang={target.locale}>{result.translation}</p>
@@ -105,7 +91,8 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
         <>
           <div className="flex items-center gap-1">
             <Button className="operation-button" aria-label="Play synthesized word pronunciation"
-              onClick={() => speak(query, result.sourceLanguage)}>Play audio</Button>
+              aria-pressed={activeText === query}
+              onClick={() => speak(query)}>{activeText === query ? 'Stop audio' : 'Play audio'}</Button>
             <span className="text-base">{result.pronunciation}</span>
           </div>
           <p className="border-b border-(--app-border) pb-2 text-(--app-text-secondary)">
@@ -135,13 +122,15 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
                 <Button className="operation-button" aria-label={`Copy ${label.toLowerCase()} translation`}
                   onClick={() => void copy(text)}>Copy text</Button>
                 <Button className="operation-button" aria-label={`Play ${label.toLowerCase()} translation`}
-                  onClick={() => speak(text, targetLanguage)}>Play audio</Button>
+                  aria-pressed={activeText === text}
+                  onClick={() => speak(text)}>{activeText === text ? 'Stop audio' : 'Play audio'}</Button>
               </div>
             </div>
             <p className="mt-2 text-base wrap-anywhere" lang={target.locale}>{text}</p>
           </section>
         ))
       )}
+      {result.kind !== 'unrecognized' && <p className="text-sm text-(--app-text-secondary)">AI-generated voice</p>}
     </div>
   );
 };

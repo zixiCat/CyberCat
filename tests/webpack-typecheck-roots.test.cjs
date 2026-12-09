@@ -12,7 +12,7 @@ const {
 
 const project = (context, empty = false, baseDirectory = os.tmpdir()) => {
   fs.mkdirSync(baseDirectory, { recursive: true });
-  const directory = fs.mkdtempSync(path.join(baseDirectory, 'cybercat-typecheck-roots-'));
+  const directory = fs.mkdtempSync(path.join(baseDirectory, 'cyberfish-typecheck-roots-'));
   context.after(() => {
     const resolved = path.resolve(directory);
     assert.ok(resolved.startsWith(`${path.resolve(baseDirectory)}${path.sep}`));

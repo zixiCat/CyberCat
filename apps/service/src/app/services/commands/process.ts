@@ -4,9 +4,8 @@ import path from 'node:path';
 import type { CommandDefinition } from './types';
 
 const findBashExecutable = (): string => {
-  if (process.env.CYBERCAT_BASH_PATH?.trim()) {
-    return process.env.CYBERCAT_BASH_PATH.trim();
-  }
+  const configuredPath = process.env.CYBERFISH_BASH_PATH?.trim() || process.env.CYBERCAT_BASH_PATH?.trim();
+  if (configuredPath) return configuredPath;
 
   if (process.platform !== 'win32') {
     return 'bash';

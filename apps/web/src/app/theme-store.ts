@@ -1,13 +1,15 @@
 import { create } from 'zustand';
+import { readBrandPreference } from './brand-storage';
 
-const STORAGE_KEY = 'cybercat-theme';
+const STORAGE_KEY = 'cyberfish-theme';
+const LEGACY_STORAGE_KEY = 'cybercat-theme';
 type ThemeMode = 'light' | 'dark';
 type ThemePreference = ThemeMode | 'system';
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 
 function readPreference(): ThemePreference {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = readBrandPreference(STORAGE_KEY, LEGACY_STORAGE_KEY);
     return saved === 'light' || saved === 'dark' ? saved : 'system';
   } catch {
     return 'system';
@@ -43,6 +45,7 @@ export const useThemeStore = create<ThemeState>((set) => ({
     try {
       if (preference === 'system') localStorage.removeItem(STORAGE_KEY);
       else localStorage.setItem(STORAGE_KEY, preference);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // The control still works when browser storage is unavailable.
     }

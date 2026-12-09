@@ -18,7 +18,7 @@ export const useQuickAccessShortcuts = () => {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    const desktop = window.cybercat?.quickAccess;
+    const desktop = (window.cyberfishDesktop ?? window.cybercat)?.quickAccess;
     const unsubscribe = desktop?.onOpen(show);
     let active = true;
     void desktop?.getShortcut().then(({ shortcut, available }) => {

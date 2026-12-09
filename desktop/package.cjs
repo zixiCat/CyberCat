@@ -26,5 +26,5 @@ if (result.error) {
 if (result.status !== 0) {
   process.exitCode = result.status ?? 1;
 } else {
-  process.stdout.write(`CyberCat package: ${output}\n`);
+  process.stdout.write(`CyberFish package: ${output}\n`);
 }

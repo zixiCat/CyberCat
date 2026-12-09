@@ -16,11 +16,31 @@ const { createSelectionAssistantRunner } = require('../apps/service/src/app/auto
 const { buildSelectionAssistantPrompts } = require('../apps/service/src/app/automation/selection-assistant/prompt.ts');
 const { generateSelectionAssistantResponse } = require('../apps/service/src/app/automation/selection-assistant/llm.ts');
 const { appendSelectionAssistantOutput } = require('../apps/service/src/app/automation/selection-assistant/log.ts');
+const { readSelectionAssistantConfig } = require('../apps/service/src/app/automation/selection-assistant/config.ts');
 const routes = require('../apps/service/src/app/routes/selection-assistant.ts').default;
 let temporaryRoot;
 let provider;
 let config;
 const requests = [];
+let providerMode = 'success';
+
+test('assistant and translation share OpenAI defaults while retaining explicit feature overrides', () => {
+  const defaults = readSelectionAssistantConfig({});
+  assert.equal(defaults.apiKey, '');
+  assert.equal(defaults.baseUrl, 'https://api.openai.com/v1');
+  assert.equal(defaults.model, 'gpt-6.1-terra');
+  const shared = readSelectionAssistantConfig({ OPENAI_API_KEY: ' shared-fixture ', OPENAI_BASE_URL: ' https://example.test/v1/// ' });
+  assert.equal(shared.apiKey, 'shared-fixture');
+  assert.equal(shared.baseUrl, 'https://example.test/v1');
+  const overridden = readSelectionAssistantConfig({
+    OPENAI_API_KEY: 'shared-fixture', OPENAI_BASE_URL: 'https://example.test/v1',
+    SELECTION_ASSISTANT_API_KEY: ' feature-fixture ', SELECTION_ASSISTANT_BASE_URL: ' http://127.0.0.1/v1/ ',
+    SELECTION_ASSISTANT_MODEL: ' fixture-model ',
+  });
+  assert.equal(overridden.apiKey, 'feature-fixture');
+  assert.equal(overridden.baseUrl, 'http://127.0.0.1/v1');
+  assert.equal(overridden.model, 'fixture-model');
+});
 
 test('the production build includes the default assistant prompt at its runtime path', () => {
   const { assetGlobsToFiles } = require('@nx/js/src/utils/assets/assets');
@@ -34,21 +54,43 @@ test('the production build includes the default assistant prompt at its runtime 
 });
 
 before(async () => {
-  temporaryRoot = await mkdtemp(path.join(os.tmpdir(), 'cybercat-assistant-'));
+  temporaryRoot = await mkdtemp(path.join(os.tmpdir(), 'cyberfish-assistant-'));
   await writeFile(path.join(temporaryRoot, 'prompt.md'), 'Explain the supplied text.');
   provider = createServer(async (request, response) => {
     let body = '';
     for await (const chunk of request) body += chunk;
+    if (request.method !== 'POST' || request.url !== '/v1/responses' || providerMode === 'http') {
+      response.writeHead(providerMode === 'http' ? 400 : 404, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ error: { message: 'Fixture provider rejected the request', type: 'invalid_request_error' } }));
+      return;
+    }
     requests.push(JSON.parse(body));
     response.setHeader('Content-Type', 'text/event-stream');
-    for (const content of ['Hello', ' from the assistant.']) {
-      response.write(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`);
+    let sequence = 0;
+    const emit = (type, data = {}) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, sequence_number: sequence++, ...data })}\n\n`);
+    const result = { id: 'resp_fixture', object: 'response', status: 'in_progress', output: [], error: null };
+    emit('response.created', { response: result });
+    emit('response.reasoning_summary_text.delta', { delta: 'Ignored reasoning text' });
+    if (providerMode !== 'empty') {
+      for (const delta of ['Hello', ' from the assistant.']) {
+        emit('response.output_text.delta', { delta, item_id: 'msg_fixture', output_index: 0, content_index: 0 });
+      }
     }
-    response.end('data: [DONE]\n\n');
+    if (providerMode === 'failed') {
+      emit('response.failed', { response: { ...result, status: 'failed', error: { code: 'server_error', message: 'Fixture response failed' } } });
+    } else if (providerMode === 'incomplete') {
+      emit('response.incomplete', { response: { ...result, status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' } } });
+    } else if (providerMode === 'error') {
+      emit('error', { message: 'Fixture stream error', code: 'server_error', param: null });
+    } else if (providerMode !== 'truncated') {
+      emit('response.output_text.done', { text: 'Hello from the assistant.', item_id: 'msg_fixture', output_index: 0, content_index: 0 });
+      emit('response.completed', { response: { ...result, status: 'completed' } });
+    }
+    response.end();
   });
   await new Promise((resolve) => provider.listen(0, '127.0.0.1', resolve));
   config = {
-    apiKey: 'fixture-key', baseUrl: `http://127.0.0.1:${provider.address().port}`, model: 'fixture-model',
+    apiKey: 'fixture-key', baseUrl: `http://127.0.0.1:${provider.address().port}/v1`, model: 'fixture-model',
     shortcut: 'Alt+Shift+0', promptFilePath: path.join(temporaryRoot, 'prompt.md'), logFilePaths: [],
   };
 });
@@ -87,10 +129,38 @@ test('manual multiline text uses the existing prompts, configured model, streami
   assert.deepEqual(assistant.entries.map((entry) => entry.status), ['loading', 'streaming', 'streaming', 'complete']);
   assert.equal(new Set(assistant.entries.map((entry) => entry.id)).size, 1);
   assert.equal(requests.at(-1).model, config.model);
-  assert.match(requests.at(-1).messages[0].content, /translation and sentence-optimization assistant/);
-  assert.ok(requests.at(-1).messages[1].content.includes('Explain the supplied text.'));
-  assert.ok(requests.at(-1).messages[1].content.includes('first line\nsecond line'));
+  assert.equal(requests.at(-1).stream, true);
+  assert.equal(requests.at(-1).store, false);
+  assert.equal(requests.at(-1).temperature, undefined);
+  assert.equal(requests.at(-1).messages, undefined);
+  assert.match(requests.at(-1).instructions, /translation and sentence-optimization assistant/);
+  assert.ok(requests.at(-1).input.includes('Explain the supplied text.'));
+  assert.ok(requests.at(-1).input.includes('first line\nsecond line'));
+  assert.deepEqual(assistant.entries.filter(entry => entry.status === 'streaming').map(entry => entry.outputText), ['Hello', 'Hello from the assistant.']);
   assert.match(await readFile(file, 'utf8'), /Hello from the assistant\./);
+});
+
+test('Responses failures, incomplete output and interrupted streams publish errors without logging a success', async () => {
+  try {
+    for (const [mode, message] of [
+      ['failed', /Fixture response failed/], ['incomplete', /incomplete response/],
+      ['error', /Fixture stream error/], ['http', /Fixture provider rejected/],
+      ['truncated', /stopped before completing/], ['empty', /no answer/],
+    ]) {
+      providerMode = mode;
+      const assistant = fixture();
+      await assistant.run('preserve my input').completion;
+      assert.equal(assistant.getSnapshot().entry.status, 'error', mode);
+      assert.equal(assistant.getSnapshot().entry.inputText, 'preserve my input');
+      assert.match(assistant.getSnapshot().entry.errorMessage, message);
+      assert.deepEqual(assistant.logs, []);
+      providerMode = 'success';
+      await assistant.run('retry').completion;
+      assert.equal(assistant.getSnapshot().entry.status, 'complete');
+    }
+  } finally {
+    providerMode = 'success';
+  }
 });
 
 test('hotkey capture shares the same lifecycle and both entry points share a busy lock', async () => {

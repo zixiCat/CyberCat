@@ -1,6 +1,6 @@
 # Shared UI motion
 
-CyberCat's motion is inspired by [React Bits Glide Select](https://reactbits.dev/micro/glide-select).
+CyberFish's motion is inspired by [React Bits Glide Select](https://reactbits.dev/micro/glide-select).
 This is an original `motion/react` implementation around the existing Antd
 controls. No React Bits source or additional icon packages are included.
 Selection highlights use the shared gray primary-background token. Table

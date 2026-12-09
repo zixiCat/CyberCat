@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { theme } from 'antd';
 import { CommandConsole } from './features/commands/command-console';
 import { brandPalette } from '../brand-theme';
+import { FishGirl } from './features/pet/fish-girl';
 
 export function App() {
   const { token } = theme.useToken();
@@ -26,6 +27,7 @@ export function App() {
   return (
     <div className="app-shell" style={themeVariables}>
       <CommandConsole />
+      <FishGirl />
     </div>
   );
 }

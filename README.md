@@ -1,18 +1,18 @@
-# CyberCat
+# CyberFish
 
 <p align="center">
-	<img src="./brand/CyberCatDetailed.png" width="220" alt="CyberCat, a green-haired cat-eared scientist with goggles and a detailed ivory coat" />
+	<img src="./brand/CyberFish.png" width="220" alt="CyberFish, the blue-haired fish-girl companion" />
 </p>
 
-CyberCat uses a neutral gray interface and a [detailed scientist mascot](./brand/README.md) inspired by Detailed Clover, keeping CyberCat's cat ears and technology details.
+CyberFish uses a neutral gray interface and a [fish-girl mascot](./brand/README.md). The same character appears in the app icon, avatar, and animated desktop companion.
 
-CyberCat is a small Nx workspace with:
+CyberFish is a small Nx workspace with:
 
 - a Fastify service that discovers runnable script commands and streams output over Server-Sent Events
 - a React web app that lets you filter, run, and watch those commands in a terminal-style UI
-- a global shortcut selection speaker that captures selected text and asks an OpenAI-compatible qwen-omni model to speak it
-- a global shortcut selection assistant that can capture selected text, call an OpenAI-compatible chat endpoint, stream the result into the web UI, and append an output-only Markdown log
-- colocated command entrypoints under [commands](./commands) and a local `.env` file in the `CyberCat` root
+- a global shortcut selection speaker that captures selected text and streams OpenAI speech
+- a global shortcut selection assistant that can capture selected text, call the OpenAI Responses API, stream the result into the web UI, and append an output-only Markdown log
+- colocated command entrypoints under [commands](./commands) and a local `.env` file in the `CyberFish` root
 
 ## Structure
 
@@ -34,13 +34,13 @@ npm start
 Start the service:
 
 ```sh
-npx nx serve @cyber-cat/service
+npx nx serve @cyber-fish/service
 ```
 
 Start the web app:
 
 ```sh
-npx nx serve @cyber-cat/web
+npx nx serve @cyber-fish/web
 ```
 
 The web watcher refreshes TypeScript's source-file list when files are added or
@@ -50,8 +50,8 @@ checking enabled. Run its regression checks with `npm run test:web-typecheck`.
 Build both apps:
 
 ```sh
-npx nx build @cyber-cat/service
-npx nx build @cyber-cat/web
+npx nx build @cyber-fish/service
+npx nx build @cyber-fish/web
 ```
 
 ## Windows desktop app
@@ -72,17 +72,19 @@ npm run desktop:dist
 Each build is written to a timestamped folder under `desktop-release/`. On first
 launch, the packaged app copies the
 `commands/` and `prompts/` folders and an editable `.env` file to
-`%APPDATA%\CyberCat\workspace`. Edit those files there, then restart CyberCat to
+`%APPDATA%\CyberFish\workspace`. Edit those files there, then restart CyberFish to
 reload environment settings. Existing files in that workspace are kept when the app
-is updated. The Bash commands require `bash` on your Windows `PATH` (for example,
-Git Bash). Set `CYBERCAT_BASH_PATH` in the workspace `.env` if Git Bash is
+is updated. Upgrades from CyberCat reuse the existing profile and workspace, preserving settings, credentials, logs and custom commands. The installer retains its original upgrade identity. Legacy `CYBERCAT_BASH_PATH` and `CYBERCAT_PALETTE_SHORTCUT` settings are still accepted; new configuration uses `CYBERFISH_` names.
+
+The Bash commands require `bash` on your Windows `PATH` (for example,
+Git Bash). Set `CYBERFISH_BASH_PATH` in the workspace `.env` if Git Bash is
 installed in a custom location. The selection features use Windows PowerShell
 and run on the local desktop.
 
 ## Quick access
 
 Click **Quick search** in the navigation bar or press **Ctrl+K** (**Command+K** on macOS)
-to open CyberCat's command palette. Search tool names, saved script names, folders,
+to open CyberFish's command palette. Search tool names, saved script names, folders,
 or command text. Use **Up/Down** and **Enter**, or click a result. **Escape** closes
 the palette and returns focus to where you were.
 
@@ -94,9 +96,9 @@ Hover or focus **View output** in Command Library to preview the latest output;
 move away or press **Escape** to dismiss it. Searching for logs in the palette
 also opens this temporary preview.
 
-While the desktop app is running, **Ctrl+Shift+Space** brings CyberCat forward and
-opens the palette from another app. Configure `CYBERCAT_PALETTE_SHORTCUT` in the
-workspace `.env` and restart CyberCat to change it. The desktop shortcut uses
+While the desktop app is running, **Ctrl+Shift+Space** brings CyberFish forward and
+opens the palette from another app. Configure `CYBERFISH_PALETTE_SHORTCUT` in the
+workspace `.env` and restart CyberFish to change it. The desktop shortcut uses
 Electron accelerator names, with `CommandOrControl+Shift+Space` as the default.
 If another app owns the shortcut, **Ctrl+K** and the Search button still work;
 the Search tooltip reports that the desktop shortcut is unavailable.
@@ -137,20 +139,56 @@ Markers and arrows travel inside the highlight so their motion stays synchronize
 Reduced-motion preferences remove scaling and make selection changes immediate.
 Run geometry regression checks with `npm run test:animation`.
 
+## Fish-girl companion
+
+The floating BigFish companion includes all 115 original animation clips from
+[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet), pinned to source
+revision `4348e07aaf320bbe998d08dd99735b7075ee6727`. She reacts automatically to
+commands, assistant responses, translation and speech, then returns to her idle
+actions. Touching her plays a response. After two minutes without input or active
+work, she falls asleep; input or new work wakes her. No extra model calls are made
+for the companion.
+
+While idle, she also notices typing, switching tools and opening Quick search.
+These gentle reactions are spaced out and give way immediately to real work.
+
+Drag her to move, or focus her and use the arrow keys (Shift moves farther).
+Right-click or press **Alt+M** for pinning, sleep/wake, returning to the corner,
+hiding, and character credits. Position and pinning survive reloads. **Alt+M**
+also restores a hidden companion. Video playback pauses when the page is hidden;
+reduced-motion preferences show a static portrait.
+
+This is a community character. The original animation files are unchanged and
+carry **CC BY-NC-SA 4.0** artwork terms, separate from the software license.
+Creator attribution, source links and provenance are bundled in
+[the asset notice](apps/web/src/assets/pets/bigfish/NOTICE.md), also accessible
+from the companion's credits. The files are packaged locally for offline
+playback; the pet does not contact third-party services.
+
+Run `npm run test:pet` for animation, operation-lifecycle, placement and asset
+integrity checks.
+
 ## Selection Speaker
 
-The selection speaker listens for a global shortcut, reads the current Windows selection, requests audio from an OpenAI-compatible chat completions endpoint, writes a temporary WAV file, and plays it locally.
+The selection speaker listens for a global shortcut, reads the current Windows selection, and streams AI-generated speech from OpenAI's Realtime API directly to local playback. The default speech model is `gpt-realtime-2.1` with the `marin` voice. Audio is PCM16, mono, 24 kHz; no temporary audio file is needed. Pressing the shortcut again cancels the previous readout.
+
+Set `OPENAI_API_KEY` in your local, ignored `.env` file. Selection Assistant, Translation, and speech share it. `OPENAI_BASE_URL` defaults to `https://api.openai.com/v1`. Keys stay in the service and are never sent to the browser. The command library's Qwen test scripts continue to use their separate XGD settings.
+
+CyberFish uses bounded Realtime responses for readout. GPT-Live is intended for continuous voice conversations. The older `/audio/speech` models are deprecated; see [OpenAI's speech guidance](https://developers.openai.com/api/docs/guides/text-to-speech).
 
 Configure it in [`.env.example`](./.env.example) through these variables:
 
 - `SELECTION_SPEAKER_SHORTCUT` to change the global shortcut
-- `SELECTION_SPEAKER_API_KEY`, `SELECTION_SPEAKER_BASE_URL`, and `SELECTION_SPEAKER_MODEL` for the audio-capable LLM endpoint
-- `SELECTION_SPEAKER_VOICE` to choose among the currently supported qwen-omni voices: `Ethan`, `Chelsie`, or `Aiden`
+- `SELECTION_SPEAKER_API_KEY` and `SELECTION_SPEAKER_BASE_URL` optionally override the shared OpenAI settings
+- `SELECTION_SPEAKER_MODEL` to choose the Realtime speech model (`gpt-realtime-2.1` by default)
+- `SELECTION_SPEAKER_VOICE` to choose an OpenAI voice; `marin` and `cedar` are recommended
 - `SELECTION_SPEAKER_MAX_INPUT_LENGTH` to cap the captured selection before sending it upstream
+
+Run speech and playback regression checks with `npm run test:speech`.
 
 ## Selection Assistant
 
-The selection assistant starts with the service on Windows, listens for a global shortcut, reads the current selection, sends it through the OpenAI JavaScript SDK to an OpenAI-compatible `/chat/completions` endpoint, shows the latest result in the web UI, and appends each output to a local Markdown log.
+The selection assistant starts with the service on Windows, listens for a global shortcut, reads the current selection, sends it through the OpenAI Responses API using `gpt-6.1-terra`, shows the streamed result in the web UI, and appends each output to a local Markdown log.
 
 You can also type or paste text into **Ask about text** in the Selection Assistant
 panel. Click **Ask assistant** or press **Enter** to submit. **Ctrl+Enter** (or
@@ -165,7 +203,8 @@ Run the Selection Assistant regression checks with `npm run test:selection-assis
 Configure it in [`.env.example`](./.env.example) through these variables:
 
 - `SELECTION_ASSISTANT_SHORTCUT` to change the global shortcut
-- `SELECTION_ASSISTANT_API_KEY`, `SELECTION_ASSISTANT_BASE_URL`, and `SELECTION_ASSISTANT_MODEL` for the LLM endpoint
+- `SELECTION_ASSISTANT_API_KEY` and `SELECTION_ASSISTANT_BASE_URL` optionally override the shared OpenAI settings
+- `SELECTION_ASSISTANT_MODEL` to change the text model (`gpt-6.1-terra` by default, also used by Translation)
 - `SELECTION_ASSISTANT_PROMPT_PATH` to override the default prompt file at [apps/service/src/assets/selection-assistant.prompt.md](./apps/service/src/assets/selection-assistant.prompt.md)
 - `SELECTION_ASSISTANT_LOG_PATH` to choose the output-only Markdown log destination
 
@@ -174,6 +213,8 @@ Configure it in [`.env.example`](./.env.example) through these variables:
 Translation reuses the Selection Assistant API key, base URL, and model for
 English–Chinese translations. Meanings, pronunciation text, and translations are
 AI-generated and labeled as such; they are not verified dictionary definitions.
+**Play audio** also uses the shared OpenAI speech model through the local service.
+Audio streams to browser playback using Server-Sent Events; the browser does not need an installed speech voice. The active audio button becomes **Stop audio** while playback is loading or playing. Starting another readout or leaving the result stops the current one.
 
 After submitting a single English word, a local spelling check uses US and UK
 English dictionaries through `nspell`. An unrecognized spelling such as
@@ -193,7 +234,7 @@ Run the translation regression checks with `npm run test:translation`.
 
 ## Commands
 
-CyberCat discovers shell scripts directly from [commands/xgd](./commands/xgd) and [commands/zixiCat](./commands/zixiCat). They run from the repository root:
+CyberFish discovers shell scripts directly from [commands/xgd](./commands/xgd) and [commands/zixiCat](./commands/zixiCat). They run from the repository root:
 
 ```sh
 bash ./commands/xgd/qwen-chat-llm-test.bash

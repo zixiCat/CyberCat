@@ -3,7 +3,7 @@ const { EventEmitter } = require('node:events');
 const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
 const vm = require('node:vm');
-const { DEFAULT_SHORTCUT, registerQuickAccess } = require('../desktop/quick-access.cjs');
+const { DEFAULT_SHORTCUT, readPaletteShortcut, registerQuickAccess } = require('../desktop/quick-access.cjs');
 
 const fixture = (registered = true) => {
   const app = new EventEmitter();
@@ -30,7 +30,7 @@ const fixture = (registered = true) => {
   return { app, contents, calls, api, fire: () => callback(), config: sender => handler({ sender }), setLoading: value => { loading = value; }, destroy: () => { destroyed = true; } };
 };
 
-test('the desktop shortcut restores and focuses CyberCat before opening its palette', () => {
+test('the desktop shortcut restores and focuses CyberFish before opening its palette', () => {
   const f = fixture(); f.fire();
   assert.deepEqual(f.calls, ['restore', 'show', 'focus', 'quick-access:open']);
   assert.equal(f.config(f.contents).available, true);
@@ -65,11 +65,14 @@ test('an occupied shortcut reports unavailable without blocking the desktop app'
 });
 
 test('the isolated preload buffers early requests and exposes no IPC event or arbitrary channel', () => {
-  let bridge;
+  const bridges = {};
   const ipc = new EventEmitter(); ipc.invoke = async channel => channel;
   vm.runInNewContext(readFileSync(require.resolve('../desktop/preload.cjs'), 'utf8'), {
-    require: () => ({ contextBridge: { exposeInMainWorld: (name, api) => { assert.equal(name, 'cybercat'); bridge = api; } }, ipcRenderer: ipc }),
+    require: () => ({ contextBridge: { exposeInMainWorld: (name, api) => { bridges[name] = api; } }, ipcRenderer: ipc }),
   });
+  assert.deepEqual(Object.keys(bridges).sort(), ['cybercat', 'cyberfishDesktop']);
+  const bridge = bridges.cyberfishDesktop;
+  assert.equal(bridges.cybercat, bridge);
   ipc.emit('quick-access:open', { secret: 'not exposed' });
   const args = []; const unsubscribe = bridge.quickAccess.onOpen((...value) => args.push(value));
   assert.deepEqual(args, [[]]);
@@ -79,4 +82,11 @@ test('the isolated preload buffers early requests and exposes no IPC event or ar
   ipc.emit('quick-access:open');
   assert.equal(args.length, 2);
   assert.deepEqual(Object.keys(bridge.quickAccess).sort(), ['getShortcut', 'onOpen']);
+});
+
+test('the CyberFish shortcut setting takes priority while existing CyberCat settings still work', () => {
+  assert.equal(readPaletteShortcut({}), undefined);
+  assert.equal(readPaletteShortcut({ CYBERCAT_PALETTE_SHORTCUT: ' Alt+Space ' }), 'Alt+Space');
+  assert.equal(readPaletteShortcut({ CYBERFISH_PALETTE_SHORTCUT: ' Ctrl+Space ', CYBERCAT_PALETTE_SHORTCUT: 'Alt+Space' }), 'Ctrl+Space');
+  assert.equal(readPaletteShortcut({ CYBERFISH_PALETTE_SHORTCUT: ' ', CYBERCAT_PALETTE_SHORTCUT: 'Alt+Space' }), 'Alt+Space');
 });

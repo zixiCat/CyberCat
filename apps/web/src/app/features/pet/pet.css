@@ -1,0 +1,78 @@
+.fish-girl {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 40;
+  width: 160px;
+  height: 190px;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.pet-artwork {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pet-video {
+  position: absolute;
+  left: -133.3333px;
+  top: -33.3333px;
+  width: 426.6667px;
+  height: 240px;
+  max-width: none;
+  pointer-events: none;
+  object-fit: contain;
+}
+
+.pet-poster {
+  position: absolute;
+  inset: 0;
+  width: 160px;
+  height: 190px;
+  object-fit: contain;
+}
+
+.pet-hitbox.ant-btn {
+  position: absolute;
+  inset: 0;
+  width: 160px;
+  height: 190px;
+  padding: 0;
+  /* Match Ant Design's transparent hover border so its transition never flashes ink. */
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent !important;
+  box-shadow: none;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.fish-girl[data-pet-dragging='true'] .pet-hitbox { cursor: grabbing; }
+.fish-girl[data-pet-pinned='true'] .pet-hitbox { cursor: pointer; }
+.pet-hitbox:focus-visible { outline: 2px solid var(--app-color-primary); outline-offset: 3px; }
+
+.pet-status {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  max-width: 200px;
+  padding: 5px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-surface);
+  background: var(--app-surface);
+  color: var(--app-text-secondary);
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pet-restore { position: fixed; right: 25px; bottom: 25px; z-index: 40; pointer-events: auto; }
+.pet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: clip;
+  pointer-events: none;
+}

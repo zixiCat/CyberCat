@@ -4,10 +4,10 @@
     {
       "type": "npm",
       "script": "start:web",
-      "label": "CyberCat Web Server",
+      "label": "CyberFish Web Server",
       "isBackground": true,
       "problemMatcher": {
-        "owner": "cybercat-web",
+        "owner": "cyberfish-web",
         "pattern": {
           "regexp": "^$"
         },

@@ -13,34 +13,41 @@ export const generateSelectionAssistantResponse = async (
     apiKey: config.apiKey,
     baseURL: config.baseUrl,
   });
-  const stream = await client.chat.completions.create({
+  const stream = await client.responses.create({
     model: config.model,
-    temperature: 0.2,
     stream: true,
-    messages: [
-      {
-        role: 'system',
-        content: prompts.systemPrompt,
-      },
-      {
-        role: 'user',
-        content: prompts.userPrompt,
-      },
-    ],
+    store: false,
+    instructions: prompts.systemPrompt,
+    input: prompts.userPrompt,
   });
 
   let outputText = '';
+  let completed = false;
 
-  for await (const chunk of stream) {
-    const delta = chunk.choices[0]?.delta?.content ?? '';
-
-    if (!delta) {
-      continue;
+  for await (const event of stream) {
+    if (event.type === 'error') {
+      throw new Error(event.message);
     }
-
-    outputText += delta;
-    onDelta(outputText);
+    if (event.type === 'response.failed') {
+      throw new Error(event.response.error?.message || 'The selection assistant provider failed to generate a response.');
+    }
+    if (event.type === 'response.incomplete') {
+      throw new Error('The selection assistant provider returned an incomplete response. Try again.');
+    }
+    if (event.type === 'response.completed') {
+      completed = true;
+    }
+    if (event.type === 'response.output_text.delta' && event.delta) {
+      outputText += event.delta;
+      onDelta(outputText);
+    }
   }
 
+  if (!completed) {
+    throw new Error('The selection assistant provider stopped before completing the response. Try again.');
+  }
+  if (!outputText.trim()) {
+    throw new Error('The selection assistant provider returned no answer. Try again.');
+  }
   return outputText.trim();
 };

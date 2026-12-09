@@ -31,7 +31,7 @@ export default fp(async function selectionSpeakerPlugin(fastify: FastifyInstance
 
   if (!config.apiKey) {
     fastify.log.warn(
-      'Selection speaker is enabled but no OpenAI-compatible API key was configured through SELECTION_SPEAKER_API_KEY.'
+      'Selection speaker needs OPENAI_API_KEY or SELECTION_SPEAKER_API_KEY to use OpenAI speech.'
     );
     return;
   }
@@ -106,6 +106,7 @@ export default fp(async function selectionSpeakerPlugin(fastify: FastifyInstance
         fastify.log.error({ err }, 'Selection speaker failed.');
       }
     } finally {
+      abortController.abort();
       playback.stop();
 
       if (activeSession === session) {
