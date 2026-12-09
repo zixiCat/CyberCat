@@ -49,6 +49,14 @@ export const CommandTerminalPanel = ({ terminalLines, open, isRunning, onOpenCha
         trigger="hover"
         getPopupContainer={(trigger) => trigger.closest<HTMLElement>('.app-shell') ?? document.body}
         placement="bottomRight"
+        align={{
+          overflow: {
+            adjustX: false,
+            adjustY: true,
+            shiftX: true,
+            shiftY: true,
+          },
+        }}
         zIndex={50}
         arrow={false}
         title={<div className="flex items-center justify-between gap-5"><span>Command output</span><span className="font-normal opacity-60">{isRunning ? 'Running…' : 'Latest output'}</span></div>}

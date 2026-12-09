@@ -1,6 +1,6 @@
 {
   "name": "@cyber-fish/source",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "description": "CyberFish web and service control panel for personal scripts.",
   "license": "MIT",
   "scripts": {
