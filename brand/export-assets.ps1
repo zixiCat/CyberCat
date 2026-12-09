@@ -1,4 +1,4 @@
-# Windows PowerShell. Repackages the original portrait without changing its colors.
+# Windows PowerShell. Keeps the original avatar and packages the separate small-size icon.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../apps/web/src/assets/pets/bigfish/poster.png') -Destination (Join-Path $PSScriptRoot 'CyberFish.png')
@@ -6,7 +6,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../apps/web/src/assets/pets/big
 # Multi-resolution PNG-backed ICO: browsers and the Windows installer use one asset.
 $sizes = @(16, 24, 32, 48, 64, 128, 256)
 $frames = @()
-$avatar = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'CyberFish.png'))
+$avatar = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'CyberFishIcon.png'))
 try {
     foreach ($size in $sizes) {
         $bitmap = [System.Drawing.Bitmap]::new($size, $size)
@@ -50,4 +50,4 @@ try {
     $writer.Dispose()
 }
 
-Write-Output 'Exported original portrait and seven-resolution CyberFish ICO.'
+Write-Output 'Exported original avatar and simplified seven-resolution CyberFish ICO.'
