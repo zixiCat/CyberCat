@@ -185,7 +185,14 @@ export const QuickAccessPalette = ({ commands, isLoadingCommands, isRunning, onA
         {error && <div className="px-3.75 pb-2.5"><Alert type="info" showIcon title={error} /></div>}
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-(--quick-access-border) px-3.75 py-1.25 text-(--quick-access-muted)">
           <span className="flex items-center gap-2.5"><img src="/assets/brand/CyberFish.png" width={20} height={20} alt="" aria-hidden="true" className="size-5 object-contain" />CyberFish</span>
-          <span className="flex flex-wrap gap-2.5"><span>↑ ↓ Choose</span><span>↵ Select</span><span>F2 Shortcuts</span><span>Esc Close</span></span>
+          <span className="flex flex-wrap items-center gap-2.5">
+            <span>↑ ↓ Choose</span><span>↵ Select</span>
+            <Button type="text" size="small" className="h-auto! px-1.25! text-inherit!" aria-keyshortcuts="F1"
+              title="Keyboard shortcuts · F1" onClick={() => { if (onAction({ kind: 'shortcuts' })) close(); }}>
+              Keyboard shortcuts
+            </Button>
+            <span>F2 Button hints</span><span>Esc Close</span>
+          </span>
         </div>
       </div>
     </AnimatedModal>

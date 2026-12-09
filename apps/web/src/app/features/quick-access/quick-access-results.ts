@@ -3,6 +3,7 @@ import type { CommandDefinition } from '../commands/types';
 
 export type WorkspaceAnchor = 'command-library' | 'command-output' | 'selection-assistant' | 'translation';
 export type QuickAccessAction =
+  | { kind: 'shortcuts' }
   | { kind: 'navigate'; anchor: WorkspaceAnchor }
   | { kind: 'command'; command: CommandDefinition }
   | { kind: 'assistant' | 'translation'; text: string };
@@ -12,7 +13,7 @@ export interface QuickAccessResult {
   group: 'Tools' | 'Saved commands' | 'Actions';
   title: string;
   description: string;
-  icon: 'assistant' | 'translation' | 'library' | 'log' | 'command';
+  icon: 'assistant' | 'translation' | 'library' | 'log' | 'command' | 'keyboard';
   action: QuickAccessAction;
   disabled?: boolean;
 }
@@ -22,7 +23,8 @@ const tools = [
   { anchor: 'translation', title: 'Translation', description: 'Look up a word or translate a sentence', icon: 'translation', keywords: 'translate dictionary meaning lookup language' },
   { anchor: 'command-library', title: 'Command Library', description: 'Browse your saved commands', icon: 'library', keywords: 'run bash scripts' },
   { anchor: 'command-output', title: 'Command output', description: 'Show output inside Command Library', icon: 'log', keywords: 'execution terminal console logs' },
-] satisfies { anchor: WorkspaceAnchor; title: string; description: string; icon: QuickAccessResult['icon']; keywords: string }[];
+  { anchor: 'keyboard-shortcuts', title: 'Keyboard shortcuts', description: 'Browse app controls and configured global shortcuts · F1', icon: 'keyboard', keywords: 'keyboard hotkeys keybindings shortcuts reference help F1' },
+] satisfies { anchor: WorkspaceAnchor | 'keyboard-shortcuts'; title: string; description: string; icon: QuickAccessResult['icon']; keywords: string }[];
 
 export const buildQuickAccessResults = (query: string, commands: CommandDefinition[], isRunning = false): QuickAccessResult[] => {
   const text = query.trim();
@@ -30,9 +32,9 @@ export const buildQuickAccessResults = (query: string, commands: CommandDefiniti
   const matchedTools = words.reduce((items, word) => matchSorter(items, word, {
     keys: ['title', 'description', 'keywords'], threshold: matchSorter.rankings.MATCHES,
   }), tools);
-  const results: QuickAccessResult[] = matchedTools.map((tool) => ({
+  const results: QuickAccessResult[] = matchedTools.map((tool): QuickAccessResult => ({
     id: tool.anchor, group: 'Tools', title: tool.title, description: tool.description, icon: tool.icon,
-    action: { kind: 'navigate', anchor: tool.anchor },
+    action: tool.anchor === 'keyboard-shortcuts' ? { kind: 'shortcuts' } : { kind: 'navigate', anchor: tool.anchor },
   }));
   if (!text) return results;
 

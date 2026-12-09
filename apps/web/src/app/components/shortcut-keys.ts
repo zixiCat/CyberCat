@@ -9,7 +9,7 @@ interface ShortcutKey {
   keyCode: number;
 }
 
-export type AppShortcut = 'hints' | 'primary' | 'clear' | 'input' | 'output' | 'theme';
+export type AppShortcut = 'reference' | 'hints' | 'primary' | 'clear' | 'input' | 'output' | 'theme';
 
 export const resolveShortcutSection = (focusedId: string | undefined, focusVisible: boolean, activeId: string | undefined, hashId: string) => {
   const sections = ['command-library', 'selection-assistant', 'translation'];
@@ -19,7 +19,7 @@ export const resolveShortcutSection = (focusedId: string | undefined, focusVisib
 export const getAppShortcut = (event: ShortcutKey, includeRepeats = false): AppShortcut | undefined => {
   if (event.isComposing || event.keyCode === 229 || (event.repeat && !includeRepeats)) return;
   if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (!event.altKey) return event.key === 'F2' ? 'hints' : undefined;
+  if (!event.altKey) return event.key === 'F1' ? 'reference' : event.key === 'F2' ? 'hints' : undefined;
   const actions: Record<string, AppShortcut> = {
     enter: 'primary', backspace: 'clear', i: 'input', o: 'output', t: 'theme',
   };

@@ -9,6 +9,8 @@ import { TranslationPanel, type TranslationHandle } from '../translation/transla
 import { WorkspaceNavigation, type WorkspaceNavigationHandle } from '../workspace/workspace-navigation';
 import { QuickAccessPalette } from '../quick-access/quick-access-palette';
 import type { QuickAccessAction, WorkspaceAnchor } from '../quick-access/quick-access-results';
+import { KeyboardShortcutsDialog } from '../shortcuts/keyboard-shortcuts-dialog';
+import { useShortcutReferenceStore } from '../shortcuts/shortcut-reference-store';
 
 const COMMAND_LIBRARY_ANCHOR = 'command-library';
 const SELECTION_ASSISTANT_ANCHOR = 'selection-assistant';
@@ -38,6 +40,11 @@ export const CommandConsole = () => {
   }, []);
 
   const handleQuickAccess = (action: QuickAccessAction): boolean => {
+    if (action.kind === 'shortcuts') {
+      paletteDestination.current = null;
+      useShortcutReferenceStore.getState().open();
+      return true;
+    }
     let anchor: WorkspaceAnchor;
     if (action.kind === 'navigate') {
       anchor = action.anchor === 'command-output' ? COMMAND_LIBRARY_ANCHOR : action.anchor;
@@ -100,6 +107,7 @@ export const CommandConsole = () => {
   return (
     <>
       <KeyboardShortcuts />
+      <KeyboardShortcutsDialog />
       <WorkspaceNavigation ref={workspaceNavigationRef} onNavigate={focusWorkspaceInput} />
       <QuickAccessPalette
         commands={commands}

@@ -19,6 +19,9 @@ test('app shortcuts require the intended modifier and preserve text entry chords
   assert.equal(getAppShortcut(key({ key: 'o' })), 'output');
   assert.equal(getAppShortcut(key({ key: 'T' })), 'theme');
   assert.equal(getAppShortcut(key({ key: 'F2', altKey: false })), 'hints');
+  assert.equal(getAppShortcut(key({ key: 'F1', altKey: false })), 'reference');
+  assert.equal(getAppShortcut(key({ key: 'F1' })), undefined);
+  assert.equal(getAppShortcut(key({ key: 'F1', altKey: false, ctrlKey: true })), undefined);
   for (const event of [key({ altKey: false }), key({ ctrlKey: true }), key({ metaKey: true }), key({ shiftKey: true })]) {
     assert.equal(getAppShortcut(event), undefined);
   }

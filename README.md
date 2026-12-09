@@ -107,6 +107,11 @@ Run palette search and desktop shortcut regression checks with `npm run test:qui
 
 ## Keyboard shortcuts
 
+Open **Quick search → Keyboard shortcuts**, or press **F1**, for a searchable
+reference of app controls, companion controls and configured global shortcuts.
+Global selection shortcuts come from the running service's configuration;
+the desktop palette shortcut reflects the shortcut registered by Electron.
+
 Press **F2** to show a numbered shortcut on every visible, enabled button, tab,
 and theme option. Type its number to activate it; **Escape** closes the hints.
 This includes copy/audio controls, recent lookups, spelling suggestions, and
@@ -114,6 +119,7 @@ command-palette results. Hints stay inside the active dialog when one is open.
 
 | Shortcut | Action |
 | --- | --- |
+| F1 | Open or close the keyboard shortcut reference |
 | Alt+1 / Alt+2 / Alt+3 | Commands / Selection Assistant / Translation |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous app tab |
 | Ctrl+K or Command+K | Quick search |

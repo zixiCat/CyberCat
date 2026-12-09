@@ -14,8 +14,9 @@ const commands = [
 
 test('empty input offers tools without a text submission or an accidental command run', () => {
   const results = buildQuickAccessResults(' \n ', commands);
-  assert.equal(results.length, 4);
-  assert.ok(results.every(result => result.action.kind === 'navigate'));
+  assert.equal(results.length, 5);
+  assert.ok(results.every(result => result.action.kind === 'navigate' || result.action.kind === 'shortcuts'));
+  assert.deepEqual(results.find(result => result.id === 'keyboard-shortcuts').action, { kind: 'shortcuts' });
 });
 
 test('tool aliases and multiple search terms find the right destination', () => {
@@ -24,6 +25,14 @@ test('tool aliases and multiple search terms find the right destination', () => 
   const output = buildQuickAccessResults('execution output', commands)[0];
   assert.equal(output.id, 'command-output');
   assert.deepEqual(output.action, { kind: 'navigate', anchor: 'command-output' });
+});
+
+test('keyboard help is searchable without submitting text or changing tools', () => {
+  for (const query of ['keyboard shortcuts', 'hotkeys', 'keybindings', 'F1']) {
+    const result = buildQuickAccessResults(query, commands).find(item => item.group === 'Tools');
+    assert.equal(result.id, 'keyboard-shortcuts');
+    assert.deepEqual(result.action, { kind: 'shortcuts' });
+  }
 });
 
 test('command search matches names, paths, and folders independently of case and word order', () => {

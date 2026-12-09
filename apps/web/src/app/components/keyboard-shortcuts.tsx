@@ -4,6 +4,8 @@ import { theme } from 'antd';
 import { useSetState } from 'react-use';
 import { advanceKeyTip, getAppShortcut, keyTipCodes, resolveShortcutSection } from './shortcut-keys';
 import { ANIMATION_COMPLETE_EVENT } from './animation/motion-settings';
+import { useShortcutReferenceStore } from '../features/shortcuts/shortcut-reference-store';
+import { useQuickAccessStore } from '../features/quick-access/quick-access-store';
 
 interface KeyTip {
   code: string;
@@ -70,6 +72,8 @@ const activeSection = () => {
 
 export const KeyboardShortcuts = () => {
   const { token } = theme.useToken();
+  const toggleReference = useShortcutReferenceStore((state) => state.toggle);
+  const closeQuickAccess = useQuickAccessStore((state) => state.close);
   const [{ tips, prefix }, setState] = useSetState({ tips: [] as KeyTip[], prefix: '' });
 
   useEffect(() => {
@@ -80,6 +84,13 @@ export const KeyboardShortcuts = () => {
       const action = getAppShortcut(event, true);
       const consume = () => { event.preventDefault(); event.stopImmediatePropagation(); };
       if (action && event.repeat) { consume(); return; }
+      if (action === 'reference') {
+        consume();
+        dismiss();
+        closeQuickAccess();
+        toggleReference();
+        return;
+      }
       if (action === 'hints') {
         consume();
         setState({ tips: tips.length ? [] : getKeyTips(), prefix: '' });
@@ -131,7 +142,7 @@ export const KeyboardShortcuts = () => {
       window.removeEventListener('resize', dismiss);
       window.removeEventListener('scroll', dismiss, true);
     };
-  }, [tips, prefix, setState]);
+  }, [tips, prefix, setState, toggleReference, closeQuickAccess]);
 
   if (!tips.length) return null;
   return createPortal(
@@ -146,7 +157,7 @@ export const KeyboardShortcuts = () => {
       ))}
       <div className="fixed bottom-5 left-1/2 -translate-x-1/2 rounded border px-5 py-2.5 text-sm"
         style={{ color: token.colorText, background: token.colorBgElevated, borderColor: token.colorBorder, borderRadius: token.borderRadiusLG }}>
-        Type a number to activate · {prefix || '…'} · Esc to close
+        Type a number to activate · {prefix || '…'} · F1 all shortcuts · Esc to close
       </div>
     </div>, document.body,
   );

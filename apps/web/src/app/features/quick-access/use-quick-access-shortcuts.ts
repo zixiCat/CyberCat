@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuickAccessStore } from './quick-access-store';
+import { useShortcutReferenceStore } from '../shortcuts/shortcut-reference-store';
 
 export const useQuickAccessShortcuts = () => {
   const open = useQuickAccessStore((state) => state.open);
@@ -7,6 +8,7 @@ export const useQuickAccessShortcuts = () => {
 
   useEffect(() => {
     const show = () => {
+      useShortcutReferenceStore.getState().close();
       open();
       requestAnimationFrame(() => document.getElementById('quick-access-search')?.focus());
     };

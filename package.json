@@ -1,11 +1,11 @@
 {
   "name": "@cyber-fish/source",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "description": "CyberFish web and service control panel for personal scripts.",
   "license": "MIT",
   "scripts": {
     "test:input": "node --test tests/text-submit-key.test.cjs",
-    "test:shortcuts": "node --test tests/keyboard-shortcuts.test.cjs",
+    "test:shortcuts": "node --test tests/keyboard-shortcuts.test.cjs tests/shortcut-reference.test.cjs tests/shortcut-configuration.test.cjs",
     "test:web-typecheck": "node --test tests/webpack-typecheck-roots.test.cjs",
     "test:animation": "node --test tests/selection-geometry.test.cjs",
     "test:quick-access": "node --test tests/quick-access.test.cjs tests/desktop-quick-access.test.cjs",
