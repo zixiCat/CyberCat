@@ -3,9 +3,10 @@
 CyberFish.png is the unchanged Big Fish community character notification
 portrait from [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet),
 revision 4348e07aaf320bbe998d08dd99735b7075ee6727, original path
-dsh-pet/assets/pic/notify-done.png. CyberFishIcon.png is a simplified head-only derivative made with the built-in
-imagegen tool on 2026-12-08 using that portrait as the identity reference.
-CyberFish.ico contains resized copies of this simplified mark. These derivatives
+dsh-pet/assets/pic/notify-done.png. CyberFishIcon.png is a soft chibi portrait
+derivative made with the built-in imagegen tool on 2026-12-08 using that portrait
+as the identity reference, then edited to add a navy necktie and white collar.
+CyberFish.ico contains resized copies of this portrait icon. These derivatives
 are distributed under the same CC BY-NC-SA 4.0 artwork license.
 
 - Original character prototype: [Bilibili creator 4456176](https://space.bilibili.com/4456176).

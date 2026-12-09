@@ -50,4 +50,4 @@ try {
     $writer.Dispose()
 }
 
-Write-Output 'Exported original avatar and simplified seven-resolution CyberFish ICO.'
+Write-Output 'Exported original avatar and approved seven-resolution CyberFish ICO.'

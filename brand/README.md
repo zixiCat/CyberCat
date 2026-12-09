@@ -7,14 +7,16 @@ rounded controls and independent selected and hover backgrounds.
 | Asset | Use |
 | --- | --- |
 | CyberFish.png | Original transparent 192 x 192 notification portrait, unchanged |
-| CyberFishIcon.png | Simplified head-only icon source, generated from the character reference |
-| CyberFish.ico | Simplified Windows/browser icon at 16, 24, 32, 48, 64, 128 and 256 px |
+| CyberFishIcon.png | Chibi portrait icon source with a navy necktie and white collar, generated from the character reference |
+| CyberFish.ico | Windows/browser icon at 16, 24, 32, 48, 64, 128 and 256 px |
 | NOTICE.md | Artwork attribution and license, also packaged with web assets |
 
 The portrait is copied byte-for-byte from
-[poster.png](../apps/web/src/assets/pets/bigfish/poster.png). The separate icon uses a broad blue hair silhouette, simple white headband and clear
-face so it remains recognizable at small sizes. It was created with the built-in
-imagegen tool using the original portrait as a character reference; see
+[poster.png](../apps/web/src/assets/pets/bigfish/poster.png). The separate icon is a
+soft chibi portrait with a playful wink, bright blue eye, fluffy periwinkle hair,
+fish clip, small maid headband, navy necktie and white collar. It was created with
+the built-in imagegen tool using the original portrait as a character reference,
+then edited to add the necktie and collar; see
 [the generation prompt](icon-prompt.txt). The detailed avatar and 115 animation
 clips remain unchanged.
 Run ./brand/export-assets.ps1 from the repository root to regenerate both.
