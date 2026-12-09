@@ -63,7 +63,8 @@ export const SettingsDialog = () => {
         {(settings.error || restartError) && <Alert type="error" title={settings.error || restartError}
           action={<Button className="operation-button" onClick={settings.reload} disabled={!entered || settings.saving}>Reload settings</Button>} />}
         {settings.document?.restartRequired && <Alert type="success" title={settings.saved ? 'Settings saved. Restart CyberFish to apply them.' : 'Saved changes are waiting for a restart.'} />}
-        <section aria-label="Companion animation updates" className="border-b border-(--app-border) pb-5">
+        <section aria-label="Companion animation updates" className="border-b pb-5"
+          style={{ borderColor: token.colorBorderSecondary }}>
           <PetSyncPanel compact />
         </section>
         {groups.map((group, index) => (
