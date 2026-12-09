@@ -28,7 +28,8 @@ export const useSettingsConfiguration = (enabled: boolean) => {
   const dirty = Object.keys(updates).length > 0;
 
   useEffect(() => {
-    if (!enabled) { setState(initialState); return; }
+    // Keep the form intact while the modal finishes its exit animation.
+    if (!enabled) return;
     const controller = new AbortController();
     activeRequest.current = controller;
     setState({ ...initialState, loading: true });
@@ -63,6 +64,7 @@ export const useSettingsConfiguration = (enabled: boolean) => {
 
   return {
     ...state, dirty, save,
+    reset: () => setState(initialState),
     reload: () => setLoadVersion((current) => ({ loadVersion: current.loadVersion + 1 })),
     change: (key: string, value: string) => setState((current) => ({ draft: { ...current.draft, [key]: value }, saved: false })),
     clearSecret: (key: string, clear: boolean) => setState((current) => ({

@@ -7,7 +7,8 @@ export const HOVER_EXIT_TRANSITION = { type: 'tween' as const, duration: 0.18, e
 export const POPUP_OPEN_TRANSITION: Transition = { type: 'tween', duration: 0.18, ease: GLIDE_EASE };
 export const POPUP_CLOSE_TRANSITION: Transition = { type: 'tween', duration: 0.12, ease: GLIDE_EASE };
 export const MODAL_OPEN_TRANSITION = { type: 'tween' as const, duration: 0.24, ease: GLIDE_EASE };
-export const MODAL_CLOSE_TRANSITION = { type: 'tween' as const, duration: 0.16, ease: GLIDE_EASE };
+const MODAL_CLOSE_EASE: [number, number, number, number] = [0.78, 0.14, 0.15, 0.86];
+export const MODAL_CLOSE_TRANSITION = { type: 'tween' as const, duration: 0.2, ease: MODAL_CLOSE_EASE };
 export const ANIMATION_COMPLETE_EVENT = 'cyberfish:animation-complete';
 
 export const notifyAnimationComplete = () => {

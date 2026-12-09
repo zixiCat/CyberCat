@@ -18,7 +18,8 @@ overlays use a translucent neutral tint so row text stays readable.
   keyboard behavior while using the shared highlight and popup motion.
 - `AnimatedModal` and `AnimatedPopup` provide a short corner-origin entrance
   and exit. Antd continues to own focus, positioning, and portals.
-  Modals also fade their backdrop, use a 240 ms entrance and 160 ms exit,
+  Modals also fade their backdrop, use a 240 ms entrance and 200 ms exit,
+  with Antd's smooth exit easing instead of a fast ease-out,
   and unmount hidden content by default so every reopening replays its entrance.
 - `AnimatedTable` animates the entrance and glides a subtle overlay between
   hovered or focused data rows. The overlay is portaled into Antd's existing
