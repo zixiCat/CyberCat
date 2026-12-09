@@ -106,7 +106,8 @@ export const SelectionAssistantMarkdown = ({ outputText, copyEnabled }: Selectio
               {isCopyable ? (
                 <Button
                   type="text"
-                  title="Copy text"
+                  aria-description="Copy text"
+                  data-copy-text="true"
                   className="relative z-10 h-auto! max-w-full bg-transparent! px-1! py-0! align-baseline text-left! whitespace-normal! transition-none!"
                   icon={<Copy size={14} className="opacity-50" aria-hidden="true" />}
                   iconPlacement="end"
@@ -125,7 +126,7 @@ export const SelectionAssistantMarkdown = ({ outputText, copyEnabled }: Selectio
   return (
     <>
       {feedbackHolder}
-      <AnimatedList itemSelector='button[title="Copy text"]' followPointer>
+      <AnimatedList itemSelector="button[data-copy-text]" followPointer>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

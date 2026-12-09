@@ -72,8 +72,8 @@ npm run desktop:dist
 Each build is written to a timestamped folder under `desktop-release/`. On first
 launch, the packaged app copies the
 `commands/` and `prompts/` folders and an editable `.env` file to
-`%APPDATA%\CyberFish\workspace`. Edit those files there, then restart CyberFish to
-reload environment settings. Existing files in that workspace are kept when the app
+`%APPDATA%\CyberFish\workspace`. Use **Settings** in the app to edit environment settings,
+then restart CyberFish to apply them. Existing files in that workspace are kept when the app
 is updated. Upgrades from CyberCat reuse the existing profile and workspace, preserving settings, credentials, logs and custom commands. The installer retains its original upgrade identity. Legacy `CYBERCAT_BASH_PATH` and `CYBERCAT_PALETTE_SHORTCUT` settings are still accepted; new configuration uses `CYBERFISH_` names.
 
 The Bash commands require `bash` on your Windows `PATH` (for example,
@@ -83,7 +83,7 @@ and run on the local desktop.
 
 ## Quick access
 
-Click **Quick search** in the navigation bar or press **Ctrl+K** (**Command+K** on macOS)
+Click the search icon in the navigation bar or press **Ctrl+K** (**Command+K** on macOS)
 to open CyberFish's command palette. Search tool names, saved script names, folders,
 or command text. Use **Up/Down** and **Enter**, or click a result. **Escape** closes
 the palette and returns focus to where you were.
@@ -105,6 +105,21 @@ the Search tooltip reports that the desktop shortcut is unavailable.
 
 Run palette search and desktop shortcut regression checks with `npm run test:quick-access`.
 
+## Settings
+
+Click the gear icon, press **Ctrl+,** (**Command+,** on macOS), or find **Settings**
+in Quick search. Edit shared OpenAI settings, Assistant and Translation, speech,
+desktop shortcuts, Bash, and command-script credentials without opening File Explorer.
+
+**Save changes** or **Ctrl+S** writes the workspace `.env`. Existing API keys are
+never returned to the browser: leave their fields blank to keep them, enter a
+replacement, or explicitly select **Clear saved key**. Comments and unrelated
+settings are preserved. If another editor changes the file, reload before saving.
+Changes take effect after restarting; the desktop app offers **Restart now** after
+a successful save. Settings displays the actual file path, including reused profiles.
+
+Run persistence, secret-redaction, request-access, and restart checks with `npm run test:settings`.
+
 ## Keyboard shortcuts
 
 Open **Quick search → Keyboard shortcuts**, or press **F1**, for a searchable
@@ -123,13 +138,17 @@ command-palette results. Hints stay inside the active dialog when one is open.
 | Alt+1 / Alt+2 / Alt+3 | Commands / Selection Assistant / Translation |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous app tab |
 | Ctrl+K or Command+K | Quick search |
+| Ctrl+, or Command+, | Open or close Settings |
+| Ctrl+S or Command+S | Save changes while Settings is open |
 | Alt+Enter | Run or submit in the current tool |
 | Alt+I | Focus the current tool's input |
 | Alt+Backspace | Clear the current filter or text when its clear button is available |
 | Alt+O | Show command output; Escape dismisses it |
 | Alt+T | Focus the theme selector; use Left/Right to choose |
+| Alt+U | Open fish girl animation sync |
+| Ctrl+Enter or Command+Enter | Start syncing while Animation sync is open |
 
-Buttons and tab titles show relevant shortcut hints on hover. **Tab** and
+Use **F1** for the shortcut reference and **F2** for button hints. **Tab** and
 **Shift+Tab**, followed by **Enter** or **Space**, also activate buttons normally.
 IME composition and held keys cannot repeatedly submit commands or text.
 
@@ -160,7 +179,7 @@ These gentle reactions are spaced out and give way immediately to real work.
 
 Drag her to move, or focus her and use the arrow keys (Shift moves farther).
 Right-click or press **Alt+M** for pinning, sleep/wake, returning to the corner,
-hiding, and character credits. Position and pinning survive reloads. **Alt+M**
+hiding, animation sync, and character credits. Position and pinning survive reloads. **Alt+M**
 also restores a hidden companion. Video playback pauses when the page is hidden;
 reduced-motion preferences show a static portrait.
 
@@ -168,17 +187,29 @@ This is a community character. The original animation files are unchanged and
 carry **CC BY-NC-SA 4.0** artwork terms, separate from the software license.
 Creator attribution, source links and provenance are bundled in
 [the asset notice](apps/web/src/assets/pets/bigfish/NOTICE.md), also accessible
-from the companion's credits. The files are packaged locally for offline
-playback; the pet does not contact third-party services.
+from the companion's credits. The files are packaged locally for offline playback.
 
-Run `npm run test:pet` for animation, operation-lifecycle, placement and asset
-integrity checks.
+Use **Settings → Sync animations**, the companion's **Sync animations** menu item,
+**Alt+U**, or find **Sync fish girl animations** in Quick search. The sync panel
+checks the latest revision of the same source repository and shows live progress.
+It downloads new or changed compatible animation files, checks their source hashes
+and transparency, and activates the complete library without restarting CyberFish.
+New actions join the automatic animation pools; current activity, sleep state,
+position, and pinning remain intact.
+
+The bundled collection remains the offline fallback. Failed downloads keep the
+previous library active. Verified media, source revision records, and attribution
+are cached under the workspace's `tmp/pet-assets/bigfish` directory. Only a requested
+sync contacts GitHub; normal animation playback uses local files.
+
+Run `npm run test:pet` for animation, operation-lifecycle, placement, asset integrity,
+sync persistence, and failure-recovery checks.
 
 ## Selection Speaker
 
 The selection speaker listens for a global shortcut, reads the current Windows selection, and streams AI-generated speech from OpenAI's Realtime API directly to local playback. The default speech model is `gpt-realtime-2.1` with the `marin` voice. Audio is PCM16, mono, 24 kHz; no temporary audio file is needed. Pressing the shortcut again cancels the previous readout.
 
-Set `OPENAI_API_KEY` in your local, ignored `.env` file. Selection Assistant, Translation, and speech share it. `OPENAI_BASE_URL` defaults to `https://api.openai.com/v1`. Keys stay in the service and are never sent to the browser. The command library's Qwen test scripts continue to use their separate XGD settings.
+Set `OPENAI_API_KEY` in Settings or your local, ignored `.env` file. Selection Assistant, Translation, and speech share it. `OPENAI_BASE_URL` defaults to `https://api.openai.com/v1`. Saved keys are never returned to the browser. The command library's Qwen test scripts continue to use their separate XGD settings.
 
 CyberFish uses bounded Realtime responses for readout. GPT-Live is intended for continuous voice conversations. The older `/audio/speech` models are deprecated; see [OpenAI's speech guidance](https://developers.openai.com/api/docs/guides/text-to-speech).
 

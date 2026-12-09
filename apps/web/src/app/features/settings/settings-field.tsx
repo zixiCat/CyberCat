@@ -1,0 +1,43 @@
+import { Checkbox, Form, Input } from 'antd';
+import { Eye, EyeOff } from 'lucide-react';
+import type { ChangeEvent } from 'react';
+import type { SettingsField as Field } from './settings-types';
+
+interface SettingsFieldProps {
+  field: Field;
+  value: string;
+  cleared: boolean;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  onClear: (clear: boolean) => void;
+}
+
+export const SettingsField = ({ field, value, cleared, disabled, onChange, onClear }: SettingsFieldProps) => {
+  const id = `setting-${field.key}`;
+  const inputProps = {
+    id, value, disabled: disabled || cleared,
+    onChange: (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
+    maxLength: 4096, spellCheck: false, autoComplete: 'off',
+    'aria-describedby': field.description ? `${id}-help` : undefined,
+  };
+  return (
+    <Form.Item label={<span>{field.label}</span>} htmlFor={id} className="mb-0!">
+      <div className="flex flex-col gap-1.25">
+      {field.secret ? (
+        <Input.Password {...inputProps} autoComplete="new-password"
+          placeholder={cleared ? 'Saved key will be cleared' : field.configured ? 'Saved key — enter a replacement' : 'Not configured'}
+          iconRender={(visible) => visible
+            ? <EyeOff size={16} aria-label="Hide entered key" />
+            : <Eye size={16} aria-label="Show entered key" />} />
+      ) : <Input {...inputProps} placeholder={field.placeholder} />}
+      {field.description && <p id={`${id}-help`} className="m-0 text-(--app-text-secondary)">{field.description}</p>}
+      {field.secret && field.configured && (
+        <Checkbox checked={cleared} disabled={disabled} aria-label={`Clear saved ${field.label}`}
+          onChange={(event) => onClear(event.target.checked)}>
+          Clear saved key
+        </Checkbox>
+      )}
+      </div>
+    </Form.Item>
+  );
+};

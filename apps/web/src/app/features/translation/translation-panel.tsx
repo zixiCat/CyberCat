@@ -167,7 +167,7 @@ export const TranslationPanel = ({ ref }: TranslationPanelProps) => {
             )}
             <AnimatedList className="flex flex-wrap gap-2" itemSelector="button" followPointer>
               {state.history.map((entry) => (
-                <Button key={entry.query} className="relative z-10 max-w-full bg-transparent! transition-none!" title={entry.query}
+                <Button key={entry.query} className="relative z-10 max-w-full bg-transparent! transition-none!"
                   onClick={() => {
                     cancelSearch();
                     setState({ input: entry.query, error: '', lookupQuery: entry.query, searching: false });

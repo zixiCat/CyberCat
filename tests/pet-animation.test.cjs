@@ -9,7 +9,7 @@ const compiled = buildSync({
   target: 'node22', write: false,
 }).outputFiles[0].text;
 const moduleUnderTest = { exports: {} };
-vm.runInNewContext(compiled, { module: moduleUnderTest, exports: moduleUnderTest.exports }, { filename: sourcePath });
+vm.runInNewContext(compiled, { module: moduleUnderTest, exports: moduleUnderTest.exports, process: { env: {} } }, { filename: sourcePath });
 const { createPetAnimationPolicy, ambientPetClips } = moduleUnderTest.exports;
 const idle = { activities: {}, reaction: null, dragging: false, pinned: false };
 const policy = () => createPetAnimationPolicy(() => 0.37);

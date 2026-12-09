@@ -5,6 +5,9 @@ import AutoLoad from '@fastify/autoload';
 /* eslint-disable-next-line */
 export interface AppOptions {
   apiPrefix?: string;
+  settingsFilePath?: string;
+  petCacheRoot?: string;
+  petBundledRoot?: string;
 }
 
 export async function app(fastify: FastifyInstance, opts: AppOptions) {

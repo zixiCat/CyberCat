@@ -11,6 +11,9 @@ import { QuickAccessPalette } from '../quick-access/quick-access-palette';
 import type { QuickAccessAction, WorkspaceAnchor } from '../quick-access/quick-access-results';
 import { KeyboardShortcutsDialog } from '../shortcuts/keyboard-shortcuts-dialog';
 import { useShortcutReferenceStore } from '../shortcuts/shortcut-reference-store';
+import { SettingsDialog } from '../settings/settings-dialog';
+import { useSettingsStore } from '../settings/settings-store';
+import { usePetSyncStore } from '../pet/pet-sync-store';
 
 const COMMAND_LIBRARY_ANCHOR = 'command-library';
 const SELECTION_ASSISTANT_ANCHOR = 'selection-assistant';
@@ -40,6 +43,16 @@ export const CommandConsole = () => {
   }, []);
 
   const handleQuickAccess = (action: QuickAccessAction): boolean => {
+    if (action.kind === 'pet-sync') {
+      paletteDestination.current = null;
+      usePetSyncStore.getState().open();
+      return true;
+    }
+    if (action.kind === 'settings') {
+      paletteDestination.current = null;
+      useSettingsStore.getState().open();
+      return true;
+    }
     if (action.kind === 'shortcuts') {
       paletteDestination.current = null;
       useShortcutReferenceStore.getState().open();
@@ -108,6 +121,7 @@ export const CommandConsole = () => {
     <>
       <KeyboardShortcuts />
       <KeyboardShortcutsDialog />
+      <SettingsDialog />
       <WorkspaceNavigation ref={workspaceNavigationRef} onNavigate={focusWorkspaceInput} />
       <QuickAccessPalette
         commands={commands}

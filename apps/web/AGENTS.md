@@ -26,6 +26,7 @@
   - **Spacing Standard:** Use a factor of `5` (e.g., `p-5`, `m-5`, `gap-5`) for all container spacing and layouts.
 
 - **Icons:** Use `lucide-react` for all UI icons.
+- **Hover Help:** Do not add native HTML `title` popups to interface elements. Keep accessible labels and keyboard shortcuts; use Ant Design Tooltip for styled hover help. Use React-node form labels to avoid Ant Design generating native title text. Component titles that render visible headings are allowed.
 - **Typography:** Minimum font size is **14px** for readability.
 - **Theming:** Wrap the application with Ant Design's `ConfigProvider` and customize global design through its `theme` tokens. The user-selected interface theme is neutral gray in both light and dark modes. Keep the shared palette in `src/brand-theme.ts`, including readable neutral text, link, and focus colors. Keep the selected command's darker background separate from the lighter moving hover background. Preserve semantic status colors. Default to the operating system light/dark theme, while allowing an explicit user override. Apply `dark:` utility classes for Tailwind dark mode support (e.g., `dark:text-white`).
 - **Animations:** Use `motion/react` for all UI transitions; avoid raw CSS animations.

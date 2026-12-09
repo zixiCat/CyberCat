@@ -14,9 +14,23 @@ const commands = [
 
 test('empty input offers tools without a text submission or an accidental command run', () => {
   const results = buildQuickAccessResults(' \n ', commands);
-  assert.equal(results.length, 5);
-  assert.ok(results.every(result => result.action.kind === 'navigate' || result.action.kind === 'shortcuts'));
+  assert.equal(results.length, 7);
+  assert.ok(results.every(result => ['navigate', 'shortcuts', 'settings', 'pet-sync'].includes(result.action.kind)));
   assert.deepEqual(results.find(result => result.id === 'keyboard-shortcuts').action, { kind: 'shortcuts' });
+});
+
+test('settings can be found by environment and preferences terminology without running an action', () => {
+  for (const query of ['settings', 'preferences', '.env', 'configuration']) {
+    const result = buildQuickAccessResults(query, commands).find(item => item.id === 'settings');
+    assert.deepEqual(result.action, { kind: 'settings' });
+  }
+});
+
+test('animation sync can be found by pet actions and expression terminology without starting it', () => {
+  for (const query of ['sync', 'fish girl', 'emotions', 'animations', 'expressions']) {
+    const result = buildQuickAccessResults(query, commands).find(item => item.id === 'pet-sync');
+    assert.deepEqual(result.action, { kind: 'pet-sync' });
+  }
 });
 
 test('tool aliases and multiple search terms find the right destination', () => {

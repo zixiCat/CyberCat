@@ -1,0 +1,27 @@
+export const settingsCatalog = [
+  { key: 'OPENAI_API_KEY', label: 'OpenAI API key', group: 'OpenAI', secret: true, placeholder: '', description: 'Shared by Assistant, Translation, and speech.' },
+  { key: 'OPENAI_BASE_URL', label: 'OpenAI base URL', group: 'OpenAI', placeholder: 'https://api.openai.com/v1', description: '' },
+  { key: 'SELECTION_ASSISTANT_MODEL', label: 'Assistant and Translation model', group: 'Assistant and Translation', placeholder: 'gpt-6.1-terra', description: '' },
+  { key: 'SELECTION_ASSISTANT_SHORTCUT', label: 'Selection shortcut', group: 'Assistant and Translation', placeholder: 'Alt+Shift+0', description: 'Runs Assistant on text selected in another app.' },
+  { key: 'SELECTION_ASSISTANT_API_KEY', label: 'Assistant API key override', group: 'Assistant and Translation', secret: true, placeholder: '', description: 'Leave unconfigured to use the shared OpenAI key.' },
+  { key: 'SELECTION_ASSISTANT_BASE_URL', label: 'Assistant base URL override', group: 'Assistant and Translation', placeholder: '', description: 'Leave blank to use the shared OpenAI base URL.' },
+  { key: 'SELECTION_ASSISTANT_PROMPT_PATH', label: 'Prompt file', group: 'Assistant and Translation', placeholder: 'Built-in prompt', description: 'Relative paths start in the CyberFish workspace.' },
+  { key: 'SELECTION_ASSISTANT_LOG_PATH', label: 'Assistant log file', group: 'Assistant and Translation', placeholder: 'tmp/selection-assistant-log.md', description: '' },
+  { key: 'SELECTION_SPEAKER_MODEL', label: 'Speech model', group: 'Speech', placeholder: 'gpt-realtime-2.1', description: '' },
+  { key: 'SELECTION_SPEAKER_VOICE', label: 'Voice', group: 'Speech', placeholder: 'marin', description: '' },
+  { key: 'SELECTION_SPEAKER_SHORTCUT', label: 'Read selection shortcut', group: 'Speech', placeholder: 'Ctrl+Shift+0', description: '' },
+  { key: 'SELECTION_SPEAKER_MAX_INPUT_LENGTH', label: 'Maximum characters', group: 'Speech', placeholder: '600', description: '' },
+  { key: 'SELECTION_SPEAKER_API_KEY', label: 'Speech API key override', group: 'Speech', secret: true, placeholder: '', description: 'Leave unconfigured to use the shared OpenAI key.' },
+  { key: 'SELECTION_SPEAKER_BASE_URL', label: 'Speech base URL override', group: 'Speech', placeholder: '', description: 'Leave blank to use the shared OpenAI base URL.' },
+  { key: 'CYBERFISH_PALETTE_SHORTCUT', label: 'Global Quick search shortcut', group: 'Desktop and commands', placeholder: 'CommandOrControl+Shift+Space', description: 'Ctrl+K always works inside CyberFish.' },
+  { key: 'CYBERFISH_BASH_PATH', label: 'Bash executable', group: 'Desktop and commands', placeholder: 'Automatically find Git Bash', description: 'Full path to bash.exe, if needed.' },
+  { key: 'XGD_LLM_API_KEY', label: 'Command scripts API key', group: 'Command script settings', secret: true, placeholder: '', description: 'Used by command-library test scripts.' },
+  { key: 'XGD_LLM_BASE_URL', label: 'Command scripts base URL', group: 'Command script settings', placeholder: '', description: '' },
+] as const;
+
+export type SettingKey = (typeof settingsCatalog)[number]['key'];
+
+export const legacySettings: Partial<Record<SettingKey, string>> = {
+  CYBERFISH_BASH_PATH: 'CYBERCAT_BASH_PATH',
+  CYBERFISH_PALETTE_SHORTCUT: 'CYBERCAT_PALETTE_SHORTCUT',
+};

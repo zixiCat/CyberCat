@@ -5,12 +5,21 @@ import { app } from './app/app';
 
 export interface ServerOptions {
   webRoot?: string;
+  settingsFilePath?: string;
+  petCacheRoot?: string;
+  petBundledRoot?: string;
 }
 
-export const createServer = ({ webRoot }: ServerOptions = {}) => {
+export const createServer = ({ webRoot, settingsFilePath, petCacheRoot, petBundledRoot }: ServerOptions = {}) => {
   const server = Fastify({ logger: true });
+  const workspaceRoot = path.resolve(process.env.SCRIPTS_ROOT || process.cwd());
 
-  server.register(app, { apiPrefix: webRoot ? '/api' : '' });
+  server.register(app, {
+    apiPrefix: webRoot ? '/api' : '', settingsFilePath,
+    petCacheRoot: petCacheRoot ?? path.join(workspaceRoot, 'tmp', 'pet-assets', 'bigfish'),
+    petBundledRoot: petBundledRoot ?? (webRoot ? path.join(webRoot, 'assets', 'pets', 'bigfish')
+      : path.join(workspaceRoot, 'apps', 'web', 'src', 'assets', 'pets', 'bigfish')),
+  });
 
   if (webRoot) {
     server.addHook('onRequest', (request, reply, done) => {

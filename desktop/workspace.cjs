@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { parseEnv } = require('node:util');
 
 const configureUserData = (app) => {
   const legacyUserData = path.join(app.getPath('appData'), 'CyberCat');
@@ -34,4 +35,10 @@ const prepareWorkspace = ({ isPackaged, repoRoot, userDataPath, resourcesPath })
   return workspaceRoot;
 };
 
-module.exports = { configureUserData, prepareWorkspace };
+const loadWorkspaceEnvironment = (workspaceRoot, env = process.env) => {
+  const envPath = path.join(workspaceRoot, '.env');
+  // A relaunch inherits the old process environment. Saved settings must win.
+  if (fs.existsSync(envPath)) Object.assign(env, parseEnv(fs.readFileSync(envPath, 'utf8')));
+};
+
+module.exports = { configureUserData, prepareWorkspace, loadWorkspaceEnvironment };

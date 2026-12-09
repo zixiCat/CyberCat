@@ -172,7 +172,7 @@ export const QuickAccessPalette = ({ commands, isLoadingCommands, isRunning, onA
                   <span className="flex w-full min-w-0 items-center gap-2.5">
                     <span className="flex min-w-0 flex-1 flex-col leading-5">
                       <span className="font-medium wrap-anywhere">{result.title}</span>
-                      <span className="truncate text-(--quick-access-muted)" title={result.description}>{result.description}</span>
+                      <span className="truncate text-(--quick-access-muted)">{result.description}</span>
                     </span>
                     <span aria-hidden="true" className="w-4 shrink-0" />
                   </span>
@@ -188,7 +188,7 @@ export const QuickAccessPalette = ({ commands, isLoadingCommands, isRunning, onA
           <span className="flex flex-wrap items-center gap-2.5">
             <span>↑ ↓ Choose</span><span>↵ Select</span>
             <Button type="text" size="small" className="h-auto! px-1.25! text-inherit!" aria-keyshortcuts="F1"
-              title="Keyboard shortcuts · F1" onClick={() => { if (onAction({ kind: 'shortcuts' })) close(); }}>
+              onClick={() => { if (onAction({ kind: 'shortcuts' })) close(); }}>
               Keyboard shortcuts
             </Button>
             <span>F2 Button hints</span><span>Esc Close</span>

@@ -28,6 +28,8 @@ const inAppGroups: readonly ShortcutReferenceGroup[] = [
     id: 'general', title: 'Search and help',
     shortcuts: [
       { id: 'quick-search', action: 'Open Quick search', keys: ['Ctrl+K', 'Cmd+K'] },
+      { id: 'settings', action: 'Open or close Settings', keys: ['Ctrl+,', 'Cmd+,'] },
+      { id: 'save-settings', action: 'Save settings', keys: ['Ctrl+S', 'Cmd+S'], description: 'While Settings is open. Restart CyberFish to apply saved changes.' },
       { id: 'reference', action: 'Open or close keyboard shortcut reference', keys: ['F1'] },
       { id: 'hints', action: 'Show or hide numbered button hints', keys: ['F2'], description: 'Hints appear on available controls in the current page or dialog.' },
       { id: 'activate-hint', action: 'Activate a numbered control', keys: ['Number keys'], description: 'With F2 hints visible, type the complete number, including its leading zero.' },
@@ -74,6 +76,8 @@ const inAppGroups: readonly ShortcutReferenceGroup[] = [
     id: 'companion', title: 'Companion',
     shortcuts: [
       { id: 'pet-options', action: 'Open companion options or show a hidden companion', keys: ['Alt+M'] },
+      { id: 'pet-sync', action: 'Open fish girl animation sync', keys: ['Alt+U'] },
+      { id: 'pet-sync-start', action: 'Sync animations', keys: ['Ctrl+Enter', 'Cmd+Enter'], description: 'While the Animation sync dialog is open.' },
       { id: 'pet-context', action: 'Open the focused companion\'s options', keys: ['Context Menu', 'Shift+F10'] },
       { id: 'pet-move', action: 'Move the focused companion by 10 pixels', keys: ['Arrow keys'], description: 'Focus the companion first. Movement is unavailable while its position is pinned.' },
       { id: 'pet-move-fast', action: 'Move the focused companion by 40 pixels', keys: ['Shift+Arrow keys'], description: 'Focus the companion first. Movement is unavailable while its position is pinned.' },

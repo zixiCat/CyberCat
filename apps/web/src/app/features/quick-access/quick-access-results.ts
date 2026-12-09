@@ -3,6 +3,8 @@ import type { CommandDefinition } from '../commands/types';
 
 export type WorkspaceAnchor = 'command-library' | 'command-output' | 'selection-assistant' | 'translation';
 export type QuickAccessAction =
+  | { kind: 'pet-sync' }
+  | { kind: 'settings' }
   | { kind: 'shortcuts' }
   | { kind: 'navigate'; anchor: WorkspaceAnchor }
   | { kind: 'command'; command: CommandDefinition }
@@ -13,7 +15,7 @@ export interface QuickAccessResult {
   group: 'Tools' | 'Saved commands' | 'Actions';
   title: string;
   description: string;
-  icon: 'assistant' | 'translation' | 'library' | 'log' | 'command' | 'keyboard';
+  icon: 'assistant' | 'translation' | 'library' | 'log' | 'command' | 'keyboard' | 'settings';
   action: QuickAccessAction;
   disabled?: boolean;
 }
@@ -24,7 +26,9 @@ const tools = [
   { anchor: 'command-library', title: 'Command Library', description: 'Browse your saved commands', icon: 'library', keywords: 'run bash scripts' },
   { anchor: 'command-output', title: 'Command output', description: 'Show output inside Command Library', icon: 'log', keywords: 'execution terminal console logs' },
   { anchor: 'keyboard-shortcuts', title: 'Keyboard shortcuts', description: 'Browse app controls and configured global shortcuts · F1', icon: 'keyboard', keywords: 'keyboard hotkeys keybindings shortcuts reference help F1' },
-] satisfies { anchor: WorkspaceAnchor | 'keyboard-shortcuts'; title: string; description: string; icon: QuickAccessResult['icon']; keywords: string }[];
+  { anchor: 'settings', title: 'Settings', description: 'Edit API keys, models, shortcuts, and .env configuration', icon: 'settings', keywords: 'preferences configuration config environment .env OpenAI API keys models voice' },
+  { anchor: 'pet-sync', title: 'Sync fish girl animations', description: 'Get new character actions and animated expressions · Alt+U', icon: 'settings', keywords: 'companion pet sync update animations emotions actions expressions fish girl' },
+] satisfies { anchor: WorkspaceAnchor | 'keyboard-shortcuts' | 'settings' | 'pet-sync'; title: string; description: string; icon: QuickAccessResult['icon']; keywords: string }[];
 
 export const buildQuickAccessResults = (query: string, commands: CommandDefinition[], isRunning = false): QuickAccessResult[] => {
   const text = query.trim();
@@ -34,7 +38,9 @@ export const buildQuickAccessResults = (query: string, commands: CommandDefiniti
   }), tools);
   const results: QuickAccessResult[] = matchedTools.map((tool): QuickAccessResult => ({
     id: tool.anchor, group: 'Tools', title: tool.title, description: tool.description, icon: tool.icon,
-    action: tool.anchor === 'keyboard-shortcuts' ? { kind: 'shortcuts' } : { kind: 'navigate', anchor: tool.anchor },
+    action: tool.anchor === 'keyboard-shortcuts' ? { kind: 'shortcuts' }
+      : tool.anchor === 'pet-sync' ? { kind: 'pet-sync' }
+      : tool.anchor === 'settings' ? { kind: 'settings' } : { kind: 'navigate', anchor: tool.anchor },
   }));
   if (!text) return results;
 

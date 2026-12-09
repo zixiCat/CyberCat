@@ -52,7 +52,6 @@ export const CommandListPanel = ({
           placeholder="Filter commands"
           aria-label="Filter commands"
           aria-keyshortcuts="Alt+I"
-          title="Filter commands · Alt+I · Up/Down to select · Enter to run"
           value={filter}
           suffix={filter ? (
             <Button
@@ -61,7 +60,6 @@ export const CommandListPanel = ({
               className="operation-button"
               data-shortcut="clear"
               aria-keyshortcuts="Alt+Backspace"
-              title="Clear filter · Alt+Backspace"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 onFilterChange('');
@@ -85,7 +83,6 @@ export const CommandListPanel = ({
           className="operation-button"
           data-shortcut="primary"
           aria-keyshortcuts="Alt+Enter"
-          title="Run command · Alt+Enter or Enter in the filter"
         >
           {isRunning ? 'Running…' : 'Run command'}
         </Button>

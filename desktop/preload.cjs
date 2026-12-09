@@ -8,6 +8,9 @@ ipcRenderer.on('quick-access:open', () => {
 });
 
 const desktopBridge = {
+  settings: {
+    restart: () => ipcRenderer.invoke('settings:restart'),
+  },
   quickAccess: {
     getShortcut: () => ipcRenderer.invoke('quick-access:shortcut'),
     onOpen: (callback) => {

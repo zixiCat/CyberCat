@@ -45,7 +45,6 @@ export const TextComposer = ({
             className="operation-button"
             data-shortcut="clear"
             aria-keyshortcuts="Alt+Backspace"
-            title="Clear text · Alt+Backspace"
             disabled={isBusy || disabled || readOnly}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
@@ -65,7 +64,6 @@ export const TextComposer = ({
           className="operation-button"
           data-shortcut="primary"
           aria-keyshortcuts="Enter Alt+Enter"
-          title={`${actionLabel} · Enter or Alt+Enter`}
         >
           {actionLabel}
         </Button>

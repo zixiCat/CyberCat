@@ -19,7 +19,7 @@
     min-height: 100vh;
     margin: 0 auto;
     /* Keep room to scroll the last anchor below the nav without stretching its panel. */
-    padding: 20px 20px max(100px, calc(100dvh - var(--app-panel-min-height) - 52px));
+    padding: 20px 20px max(100px, calc(100dvh - var(--app-panel-min-height) - 70px));
     gap: 20px;
   }
 
@@ -27,7 +27,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    scroll-margin-top: 80px;
+    scroll-margin-top: 70px;
   }
 
   .workspace-navigation {
@@ -36,7 +36,6 @@
     z-index: 20;
     padding: 0 20px;
     background: var(--app-surface);
-    border-bottom: 1px solid var(--app-border);
     backdrop-filter: blur(8px);
   }
 
@@ -56,11 +55,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-  }
-
-  .navigation-label svg {
-    width: 16px;
-    height: 16px;
   }
 
   .panel {

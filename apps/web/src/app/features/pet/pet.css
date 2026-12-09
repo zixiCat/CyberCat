@@ -54,19 +54,49 @@
 .pet-hitbox:focus-visible { outline: 2px solid var(--app-color-primary); outline-offset: 3px; }
 
 .pet-status {
+  --pet-cloud-fill: var(--app-surface);
+  --pet-cloud-outline: color-mix(in srgb, var(--app-text-secondary) 38%, var(--app-surface));
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 6px);
   left: 50%;
-  max-width: 200px;
-  padding: 5px 10px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--app-radius-surface);
-  background: var(--app-surface);
+  width: max-content;
+  min-width: 104px;
+  max-width: 180px;
+  padding: 12px 20px;
   color: var(--app-text-secondary);
   font-size: 14px;
-  white-space: nowrap;
+  line-height: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform-origin: center bottom;
   pointer-events: none;
 }
+
+.pet-status-cloud {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--pet-cloud-fill);
+  stroke: var(--pet-cloud-outline);
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 8%));
+}
+
+.pet-status-text { position: relative; }
+
+.pet-status-dot {
+  position: absolute;
+  border: 1.25px solid var(--pet-cloud-outline);
+  border-radius: 50%;
+  background: var(--pet-cloud-fill);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 6%);
+}
+
+.pet-status-dot-near { right: 30%; bottom: -9px; width: 8px; height: 8px; }
+.pet-status-dot-far { right: 35%; bottom: -19px; width: 5px; height: 5px; }
 
 .pet-restore { position: fixed; right: 25px; bottom: 25px; z-index: 40; pointer-events: auto; }
 .pet-layer {

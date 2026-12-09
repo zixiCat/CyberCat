@@ -1,4 +1,5 @@
-import { PET_CLIPS, PET_CLIPS_BY_ID, PET_CLIP_GROUPS, type PetClip } from './pet-clips';
+import { PET_CLIPS, type PetClip } from './pet-clips';
+import { createPetCatalog } from './pet-catalog';
 import type { PetMood, PetReactionMood } from './pet-activity';
 
 export interface PetAnimationRequest {
@@ -31,15 +32,14 @@ const ambientCategories = new Set([
   'idle', 'small', 'play', 'food', 'seasonal', 'text', 'balance', 'meal',
 ]);
 
-export const ambientPetClips = (pinned: boolean): readonly PetClip[] =>
-  PET_CLIPS.filter((clip) => ambientCategories.has(clip.category)
+export const ambientPetClips = (pinned: boolean, clips: readonly PetClip[] = PET_CLIPS): readonly PetClip[] =>
+  clips.filter((clip) => ambientCategories.has(clip.category)
     || (!pinned && (clip.category === 'turn' || clip.category === 'move')));
 
-const activityIds: Record<PetMood, readonly string[]> = {
+const activityIds: Record<Exclude<PetMood, 'speaking'>, readonly string[]> = {
   thinking: ['work-thinking-bubbles', 'work-waiting-and-pacing'],
   working: ['work-busy-tapping'],
   reading: ['work-organize-results'],
-  speaking: (PET_CLIP_GROUPS.speech ?? []).map((clip) => clip.id),
 };
 
 const reactionIds: Record<PetReactionMood, string> = {
@@ -56,13 +56,14 @@ const activityStatus: Record<PetMood, string> = {
 };
 
 /** Stateful decisions only: callers own media playback, clocks, and store writes. */
-export function createPetAnimationPolicy(random: () => number = Math.random) {
+export function createPetAnimationPolicy(random: () => number = Math.random, initialClips: readonly PetClip[] = PET_CLIPS) {
+  let catalog = createPetCatalog(initialClips);
   let input: PetAnimationInput = { activities: {}, reaction: null, dragging: false, pinned: false };
   let mode: Mode = 'ambient';
   let serial = 0;
   let request: PetAnimationRequest = {
     serial,
-    clip: PET_CLIPS_BY_ID['idle-idle-breathing'],
+    clip: catalog.byId['idle-idle-breathing'],
     loop: false,
   };
   let status: string | null = null;
@@ -79,7 +80,7 @@ export function createPetAnimationPolicy(random: () => number = Math.random) {
   });
 
   const play = (id: string, nextMode: Mode, loop = false, text: string | null = null) => {
-    const clip = PET_CLIPS_BY_ID[id];
+    const clip = catalog.byId[id];
     if (!clip) throw new Error('Unknown pet animation: ' + id);
     mode = nextMode;
     status = text;
@@ -101,7 +102,7 @@ export function createPetAnimationPolicy(random: () => number = Math.random) {
 
   const ambient = () => {
     if (!bag.length) {
-      bag = [...ambientPetClips(input.pinned)];
+      bag = [...ambientPetClips(input.pinned, catalog.clips)];
       for (let index = bag.length - 1; index > 0; index--) {
         const other = Math.floor(random() * (index + 1));
         [bag[index], bag[other]] = [bag[other], bag[index]];
@@ -110,7 +111,7 @@ export function createPetAnimationPolicy(random: () => number = Math.random) {
         [bag[0], bag[1]] = [bag[1], bag[0]];
       }
     }
-    play((bag.shift() ?? PET_CLIPS_BY_ID['idle-idle-breathing']).id, 'ambient');
+    play((bag.shift() ?? catalog.byId['idle-idle-breathing']).id, 'ambient');
     activityKey = null;
   };
 
@@ -125,7 +126,8 @@ export function createPetAnimationPolicy(random: () => number = Math.random) {
     const current = active();
     if (current) {
       const [source, activity] = current;
-      const ids = activityIds[activity.mood];
+      const ids = activity.mood === 'speaking'
+        ? catalog.groups.speech.map((clip) => clip.id) : activityIds[activity.mood];
       activityKey = source + ':' + activity.id + ':' + activity.mood;
       play(cycle(activity.mood, ids), 'activity', ids.length === 1, activityStatus[activity.mood]);
       return;
@@ -142,6 +144,16 @@ export function createPetAnimationPolicy(random: () => number = Math.random) {
 
   return {
     snapshot,
+    updateCatalog(clips: readonly PetClip[]) {
+      catalog = createPetCatalog(clips);
+      bag = [];
+      const replacement = catalog.byId[request.clip.id];
+      if (request.loop && (replacement.src !== request.clip.src
+        || replacement.noMirror !== request.clip.noMirror || replacement.duration !== request.clip.duration)) {
+        request = { serial: ++serial, clip: replacement, loop: true };
+      }
+      return snapshot();
+    },
     reconcile(next: PetAnimationInput) {
       if (next.pinned !== input.pinned) bag = [];
       input = next;
@@ -176,7 +188,7 @@ export function createPetAnimationPolicy(random: () => number = Math.random) {
     touch() {
       if (mode === 'sleep-start' || mode === 'sleep-loop') return wake();
       if (mode === 'wake') return snapshot();
-      const ids = (PET_CLIP_GROUPS.click ?? []).map((clip) => clip.id);
+      const ids = catalog.groups.click.map((clip) => clip.id);
       play(cycle('touch', ids), 'touch');
       return snapshot();
     },
@@ -189,7 +201,7 @@ export function createPetAnimationPolicy(random: () => number = Math.random) {
     drop(hitBoundary: boolean) {
       if (hitBoundary) play('impacts-dizzy-after-collision', 'drop');
       else {
-        const ids = (PET_CLIP_GROUPS.click ?? []).map((clip) => clip.id);
+        const ids = catalog.groups.click.map((clip) => clip.id);
         play(cycle('touch', ids), 'drop');
       }
       return snapshot();

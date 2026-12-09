@@ -89,7 +89,6 @@ export const CommandTerminalPanel = ({ terminalLines, open, isRunning, onOpenCha
           aria-expanded={open}
           aria-controls="command-output-log"
           aria-keyshortcuts="Alt+O"
-          title="View output · Alt+O · Escape closes the preview"
           onClick={() => onOpenChange(true)}
           onFocus={() => onOpenChange(true)}
           onBlur={(event) => {

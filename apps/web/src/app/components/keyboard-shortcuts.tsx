@@ -6,6 +6,8 @@ import { advanceKeyTip, getAppShortcut, keyTipCodes, resolveShortcutSection } fr
 import { ANIMATION_COMPLETE_EVENT } from './animation/motion-settings';
 import { useShortcutReferenceStore } from '../features/shortcuts/shortcut-reference-store';
 import { useQuickAccessStore } from '../features/quick-access/quick-access-store';
+import { useSettingsStore } from '../features/settings/settings-store';
+import { usePetSyncStore } from '../features/pet/pet-sync-store';
 
 interface KeyTip {
   code: string;
@@ -33,7 +35,7 @@ const activeDialog = () => Array.from(document.querySelectorAll<HTMLElement>('[r
 
 const getKeyTips = (): KeyTip[] => {
   const scope = activeDialog() ?? document.querySelector('.app-shell') ?? document;
-  const elements = Array.from(scope.querySelectorAll<HTMLElement>('button, .workspace-anchor a, .ant-segmented-item'))
+  const elements = Array.from(scope.querySelectorAll<HTMLElement>('button, [role="button"], .workspace-anchor a, .ant-segmented-item'))
     .filter((element) => {
       if (!isAvailable(element)) return false;
       const rect = element.getBoundingClientRect();
@@ -84,10 +86,25 @@ export const KeyboardShortcuts = () => {
       const action = getAppShortcut(event, true);
       const consume = () => { event.preventDefault(); event.stopImmediatePropagation(); };
       if (action && event.repeat) { consume(); return; }
+      if (action === 'pet-sync') {
+        consume(); dismiss(); closeQuickAccess();
+        useShortcutReferenceStore.getState().close();
+        useSettingsStore.getState().close();
+        usePetSyncStore.getState().open();
+        return;
+      }
+      if (action === 'settings') {
+        consume();
+        dismiss();
+        useSettingsStore.getState().toggle();
+        return;
+      }
       if (action === 'reference') {
         consume();
         dismiss();
         closeQuickAccess();
+        useSettingsStore.getState().close();
+        usePetSyncStore.getState().close();
         toggleReference();
         return;
       }

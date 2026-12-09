@@ -6,9 +6,16 @@ import { PetVideo, type PetPlaybackRequest } from './pet-video';
 import { usePetAnimation } from './use-pet-animation';
 import { usePetPosition } from './use-pet-position';
 import { usePetUserReactions } from './use-pet-user-reactions';
+import { usePetCatalogStore } from './pet-catalog-store';
+import { usePetSyncStore } from './pet-sync-store';
+import { PetSyncDialog } from './pet-sync-dialog';
+import { usePetSync } from './use-pet-sync';
+import { PetStatusBubble } from './pet-status-bubble';
 import './pet.css';
 
 export const FishGirl = () => {
+  usePetSync();
+  const clipCount = usePetCatalogStore((state) => state.clips.length);
   const initialReducedMotion = Boolean(useReducedMotion());
   const [{ optionsOpen, creditsOpen, pageHidden, facing, reducedMotion }, setState] = useSetState({ optionsOpen: false, creditsOpen: false, pageHidden: document.hidden, facing: 'left' as 'left' | 'right', reducedMotion: initialReducedMotion });
   const position = usePetPosition((boundary) => animation.drop(boundary));
@@ -56,14 +63,16 @@ export const FishGirl = () => {
     if (key === 'reset') position.reset();
     if (key === 'hide') position.setHidden(true);
     if (key === 'credits') setState({ creditsOpen: true });
+    if (key === 'sync') usePetSyncStore.getState().open();
   };
   const items: MenuProps['items'] = [
     { key: 'pin', label: position.placement.pinned ? 'Unpin position' : 'Pin position' },
     { key: 'sleep', label: animation.sleeping ? 'Wake up' : 'Sleep' },
     { key: 'reset', label: 'Return to corner' },
     { key: 'hide', label: 'Hide companion' },
+    { key: 'sync', label: 'Sync animations · Alt+U' },
     { type: 'divider' },
-    { key: 'credits', label: 'Character credits · 115 animations' },
+    { key: 'credits', label: `Character credits · ${clipCount} animations` },
   ];
 
   const started = (request: PetPlaybackRequest, duration: number) => {
@@ -78,7 +87,7 @@ export const FishGirl = () => {
       <div className="pet-layer">
       {position.placement.hidden ? (
         <Button className="operation-button pet-restore" onClick={() => position.setHidden(false)}
-          aria-keyshortcuts="Alt+M" title="Show companion · Alt+M">Show companion</Button>
+          aria-keyshortcuts="Alt+M">Show companion</Button>
       ) : (
         <motion.div className="fish-girl" style={{ x: position.x, y: position.y }}
           data-pet-animation={animation.request.clip.id} data-pet-pinned={position.placement.pinned}
@@ -89,15 +98,13 @@ export const FishGirl = () => {
               animation.onEnded(serial);
             }} onStarted={started} />
           <AnimatePresence>
-            {animation.status && <motion.div className="pet-status" key={animation.status} style={{ x: '-50%' }}
-              initial={{ opacity: 0, y: reducedMotion ? 0 : 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.15 }} role="status">{animation.status}</motion.div>}
+            {animation.status && <PetStatusBubble key={animation.status} status={animation.status} reducedMotion={reducedMotion} />}
           </AnimatePresence>
           <Dropdown menu={{ items, onClick: runOption }} trigger={['contextMenu']} open={optionsOpen}
             onOpenChange={(open) => setState({ optionsOpen: open })} autoFocus placement="topRight">
             <Button type="text" className="pet-hitbox" aria-label="Fish girl companion"
               aria-haspopup="menu" aria-expanded={optionsOpen} aria-keyshortcuts="Alt+M"
-              title={`${animation.request.clip.label} · ${position.placement.pinned ? 'Pinned in place' : 'Drag to move'} · Right-click or Alt+M for options`}
+              aria-description={`${animation.request.clip.label} · ${position.placement.pinned ? 'Pinned in place' : 'Drag to move'} · Right-click or Alt+M for options`}
               {...position.dragHandlers}
               onClick={() => { if (!position.consumeDragClick()) animation.touch(); }}
               onKeyDown={(event) => {
@@ -115,10 +122,11 @@ export const FishGirl = () => {
         </motion.div>
       )}
       </div>
+      <PetSyncDialog />
       <Modal open={creditsOpen} title="BigFish character credits" footer={null} onCancel={() => setState({ creditsOpen: false })}>
         <div className="flex flex-col gap-2.5">
-          <p>All 115 original animations from <a href="https://github.com/PC2005-cloud/dsh-pet" target="_blank" rel="noreferrer">PC2005-cloud/dsh-pet</a>,
-            bundled unchanged. This is a community character.</p>
+          <p>{clipCount} available animations from <a href="https://github.com/PC2005-cloud/dsh-pet" target="_blank" rel="noreferrer">PC2005-cloud/dsh-pet</a>.
+            The bundled collection remains available offline. This is a community character.</p>
           <p>Original character: <a href="https://space.bilibili.com/4456176" target="_blank" rel="noreferrer">Mingyue's creator</a>.
             Whale-tail maid design: <a href="https://space.bilibili.com/4168597" target="_blank" rel="noreferrer">ZipZipPipe</a>.</p>
           <p>Artwork: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a>.

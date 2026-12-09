@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useSetState } from 'react-use';
 import { petEvents, usePetActivityStore } from './pet-activity';
 import { createPetAnimationPolicy, type PetAnimationSnapshot, type PetNoticeKind } from './pet-animation-policy';
+import { usePetCatalogStore } from './pet-catalog-store';
 
 interface PetAnimationOptions {
   dragging: boolean;
@@ -17,8 +18,11 @@ const INPUT_THROTTLE_MS = 1_000;
 export function usePetAnimation(options: PetAnimationOptions) {
   const activities = usePetActivityStore((state) => state.activities);
   const reaction = usePetActivityStore((state) => state.reaction);
+  const clips = usePetCatalogStore((state) => state.clips);
+  const revision = usePetCatalogStore((state) => state.revision);
   const policyRef = useRef<ReturnType<typeof createPetAnimationPolicy> | null>(null);
-  const policy = policyRef.current ??= createPetAnimationPolicy();
+  const policy = policyRef.current ??= createPetAnimationPolicy(Math.random, clips);
+  const catalogRevision = useRef(revision);
   const [state, setState] = useSetState<PetAnimationSnapshot>(policy.snapshot());
   const latest = useRef(options);
   latest.current = options;
@@ -29,6 +33,12 @@ export function usePetAnimation(options: PetAnimationOptions) {
     setState(next);
     if (next.completedReactionId !== undefined) petEvents.clearReaction(next.completedReactionId);
   }, [setState]);
+
+  useEffect(() => {
+    if (catalogRevision.current === revision) return;
+    catalogRevision.current = revision;
+    publish(policy.updateCatalog(clips));
+  }, [clips, revision, policy, publish]);
 
   useEffect(() => {
     if (options.hidden || options.reducedMotion) return;

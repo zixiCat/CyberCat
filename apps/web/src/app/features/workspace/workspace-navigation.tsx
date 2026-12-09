@@ -1,11 +1,12 @@
 import { ThemeToggle } from '../../components/theme-toggle';
 import { QuickAccessTrigger } from '../quick-access/quick-access-trigger';
-import { Anchor } from 'antd';
-import { BookOpen, Languages, Library } from 'lucide-react';
+import { SettingsTrigger } from '../settings/settings-trigger';
+import { Anchor, theme } from 'antd';
+import { AnimatedList } from '../../components/animation/animated-list';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 
 const WORKSPACE_ANCHORS = ['command-library', 'selection-assistant', 'translation'] as const;
-const WORKSPACE_LABELS = ['Command Library', 'Selection Assistant', 'Translation'] as const;
+const getCurrentWorkspace = (href: string) => href || '#command-library';
 
 export interface WorkspaceNavigationHandle {
   navigateTo: (anchor: string) => void;
@@ -20,8 +21,7 @@ const navigationItems = [
     key: 'command-library',
     href: '#command-library',
     title: (
-      <span className="navigation-label" title="Command Library · Alt+1">
-        <Library aria-hidden="true" />
+      <span className="navigation-label">
         <span className="sr-only lg:not-sr-only">Command Library</span>
         <span className="lg:hidden" aria-hidden="true">Commands</span>
       </span>
@@ -31,8 +31,7 @@ const navigationItems = [
     key: 'selection-assistant',
     href: '#selection-assistant',
     title: (
-      <span className="navigation-label" title="Selection Assistant · Alt+2">
-        <Languages aria-hidden="true" />
+      <span className="navigation-label">
         <span className="sr-only lg:not-sr-only">Selection Assistant</span>
         <span className="lg:hidden" aria-hidden="true">Assistant</span>
       </span>
@@ -42,8 +41,7 @@ const navigationItems = [
     key: 'translation',
     href: '#translation',
     title: (
-      <span className="navigation-label" title="Translation · Alt+3">
-        <BookOpen aria-hidden="true" />
+      <span className="navigation-label">
         Translation
       </span>
     ),
@@ -53,6 +51,15 @@ const navigationItems = [
 export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, WorkspaceNavigationProps>(
   ({ onNavigate }, ref) => {
   const anchorRef = useRef<HTMLDivElement>(null);
+  const { token } = theme.useToken();
+
+  const markCurrentWorkspace = (href: string) => {
+    const current = getCurrentWorkspace(href);
+    anchorRef.current?.querySelectorAll('a').forEach((link) => {
+      if (link.getAttribute('href') === current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  };
 
   const clickAnchor = useCallback(
     (anchor: string) => {
@@ -74,7 +81,7 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
     WORKSPACE_ANCHORS.forEach((anchor, index) => {
       const link = anchorRef.current?.querySelector<HTMLAnchorElement>(`a[href="#${anchor}"]`);
       link?.setAttribute('aria-keyshortcuts', `Alt+${index + 1}`);
-      link?.setAttribute('title', `${WORKSPACE_LABELS[index]} · Alt+${index + 1} · Ctrl+Tab switches tabs`);
+      link?.removeAttribute('title');
     });
   }, []);
 
@@ -123,21 +130,44 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
   return (
     <nav className="workspace-navigation" aria-label="CyberFish workspace">
       <div className="mx-auto flex min-h-12.5 w-full max-w-[1600px] items-center gap-2.5">
-      <div className="workspace-navigation-inner" ref={anchorRef}>
-        <Anchor
-          affix={false}
-          direction="horizontal"
-          items={navigationItems}
-          replace
-          offsetTop={52}
-          className="workspace-anchor [&_.ant-anchor-ink]:hidden! [&_.ant-anchor-link-title-active]:font-semibold"
-          onClick={(_, link) => onNavigate?.(link.href.slice(1))}
-        />
-      </div>
-      <div role="group" aria-label="Workspace tools" className="flex shrink-0 items-center gap-2.5">
-        <QuickAccessTrigger />
-        <ThemeToggle />
-      </div>
+        <div className="workspace-navigation-inner" ref={anchorRef}>
+          <AnimatedList
+            activeSelector=".ant-anchor-link-title-active"
+            itemSelector=".ant-anchor-link-title"
+            selectionStyle={{ backgroundColor: token.colorFill }}
+            className="w-max rounded-lg"
+          >
+            <AnimatedList
+              itemSelector=".ant-anchor-link-title"
+              followPointer
+              highlightMode="hover"
+              selectionStyle={{ backgroundColor: token.colorFillTertiary }}
+              className="w-max rounded-lg"
+            >
+              <Anchor
+                affix={false}
+                direction="horizontal"
+                items={navigationItems}
+                replace
+                offsetTop={70}
+                getCurrentAnchor={getCurrentWorkspace}
+                onChange={markCurrentWorkspace}
+                classNames={{
+                  root: 'workspace-anchor m-0! p-0! before:hidden! [&_.ant-anchor]:gap-1.25 [&_.ant-anchor]:p-0!',
+                  item: 'p-0!',
+                  itemTitle: 'relative z-10 flex! h-8 items-center justify-center rounded-lg px-2.5! py-0! text-sm! font-medium! text-[var(--app-text-secondary)]! transition-none! [&.ant-anchor-link-title-active]:text-[var(--app-text)]! focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--app-color-primary)]',
+                  indicator: 'hidden!',
+                }}
+                onClick={(_, link) => onNavigate?.(link.href.slice(1))}
+              />
+            </AnimatedList>
+          </AnimatedList>
+        </div>
+        <div role="group" aria-label="Workspace tools" className="flex shrink-0 items-center gap-2.5">
+          <QuickAccessTrigger />
+          <ThemeToggle />
+          <SettingsTrigger />
+        </div>
       </div>
     </nav>
     );

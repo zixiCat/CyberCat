@@ -1,8 +1,8 @@
 const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu } = require('electron');
-const fs = require('node:fs');
 const path = require('node:path');
 const { readPaletteShortcut, registerQuickAccess } = require('./quick-access.cjs');
-const { configureUserData, prepareWorkspace } = require('./workspace.cjs');
+const { configureUserData, prepareWorkspace, loadWorkspaceEnvironment } = require('./workspace.cjs');
+const { registerSettings } = require('./settings.cjs');
 
 let server;
 let isClosing = false;
@@ -55,10 +55,7 @@ const start = async () => {
   process.chdir(workspaceRoot);
   process.env.SCRIPTS_ROOT = workspaceRoot;
 
-  const envPath = path.join(workspaceRoot, '.env');
-  if (fs.existsSync(envPath)) {
-    process.loadEnvFile(envPath);
-  }
+  loadWorkspaceEnvironment(workspaceRoot);
 
   const webRoot = app.isPackaged
     ? path.join(app.getAppPath(), 'apps', 'web', 'dist')
@@ -71,6 +68,7 @@ const start = async () => {
     app, globalShortcut, ipcMain, getWindow: () => mainWindow,
     shortcut: readPaletteShortcut(),
   });
+  registerSettings({ app, ipcMain, getWindow: () => mainWindow });
 };
 
 if (hasSingleInstanceLock) {
