@@ -1,6 +1,7 @@
 import { ThemeToggle } from '../../components/theme-toggle';
 import { QuickAccessTrigger } from '../quick-access/quick-access-trigger';
 import { SettingsTrigger } from '../settings/settings-trigger';
+import { ShortcutReferenceTrigger } from '../shortcuts/shortcut-reference-trigger';
 import { Anchor, theme } from 'antd';
 import { AnimatedList } from '../../components/animation/animated-list';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
@@ -166,6 +167,7 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
         <div role="group" aria-label="Workspace tools" className="flex shrink-0 items-center gap-2.5">
           <QuickAccessTrigger />
           <ThemeToggle />
+          <ShortcutReferenceTrigger />
           <SettingsTrigger />
         </div>
       </div>

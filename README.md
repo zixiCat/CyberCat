@@ -122,7 +122,8 @@ Run persistence, secret-redaction, request-access, and restart checks with `npm 
 
 ## Keyboard shortcuts
 
-Open **Quick search → Keyboard shortcuts**, or press **F1**, for a searchable
+Click the **keyboard icon beside Settings**, open **Quick search → Keyboard shortcuts**,
+or press **F1** for a searchable
 reference of app controls, companion controls and configured global shortcuts.
 Global selection shortcuts come from the running service's configuration;
 the desktop palette shortcut reflects the shortcut registered by Electron.
