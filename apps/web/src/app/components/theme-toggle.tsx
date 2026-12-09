@@ -1,4 +1,3 @@
-import { Tooltip } from 'antd';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { AnimatedSegmented } from './animation/animated-select';
 import { useThemeStore } from '../theme-store';
@@ -25,12 +24,10 @@ export function ThemeToggle() {
       options={THEME_OPTIONS.map(({ value, label, icon: Icon }) => ({
         value,
         label: (
-          <Tooltip title={`${label} theme`}>
-            <span className="flex size-full items-center justify-center">
-              <Icon size={16} aria-hidden="true" />
-              <span className="sr-only">{label}</span>
-            </span>
-          </Tooltip>
+          <span className="flex size-full items-center justify-center">
+            <Icon size={16} aria-hidden="true" />
+            <span className="sr-only">{label}</span>
+          </span>
         ),
       }))}
     />

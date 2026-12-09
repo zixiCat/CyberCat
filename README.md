@@ -101,7 +101,7 @@ opens the palette from another app. Configure `CYBERFISH_PALETTE_SHORTCUT` in th
 workspace `.env` and restart CyberFish to change it. The desktop shortcut uses
 Electron accelerator names, with `CommandOrControl+Shift+Space` as the default.
 If another app owns the shortcut, **Ctrl+K** and the Search button still work;
-the Search tooltip reports that the desktop shortcut is unavailable.
+open the keyboard shortcut list to check configured global shortcuts and availability.
 
 Run palette search and desktop shortcut regression checks with `npm run test:quick-access`.
 
