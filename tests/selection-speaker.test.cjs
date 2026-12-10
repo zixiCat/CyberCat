@@ -29,32 +29,31 @@ const connection = () => {
 const audio = (data) => ({ type: 'response.output_audio.delta', delta: data.toString('base64') });
 const done = (status = 'completed') => ({ type: 'response.done', response: { status } });
 
-test('speech defaults share OpenAI credentials and use the current Realtime speech model', () => {
+test('speech defaults share OpenAI credentials and use the current Live speech model', () => {
   const config = readSelectionSpeakerConfig({ OPENAI_API_KEY: 'test-key', OPENAI_BASE_URL: 'https://api.openai.com/v1/' });
   assert.equal(config.apiKey, 'test-key');
   assert.equal(config.baseUrl, 'https://api.openai.com/v1');
-  assert.equal(config.model, 'gpt-realtime-2.1');
+  assert.equal(config.model, 'gpt-live-1.1');
   assert.equal(config.voice, 'marin');
   const override = readSelectionSpeakerConfig({ OPENAI_API_KEY: 'shared', SELECTION_SPEAKER_API_KEY: 'override' });
   assert.equal(override.apiKey, 'override');
 });
 
-test('Realtime waits for configured audio and reads text as data, yielding only PCM audio', async () => {
+test('Realtime requests configured readout immediately, without waiting for session.updated', async () => {
   const realtime = connection();
   let firstAudioCount = 0;
   const stream = streamRealtimeSpeech(realtime, 'Read this exactly.', 'marin', undefined, () => firstAudioCount++);
   const first = stream.next();
   realtime.event({ type: 'session.created' });
   assert.equal(realtime.sent.length, 1);
-  const session = realtime.sent[0].session;
-  assert.deepEqual(session.audio.output, { format: { type: 'audio/pcm', rate: 24000 }, voice: 'marin' });
-  assert.equal(session.audio.input.turn_detection, null);
-  assert.equal(session.tool_choice, 'none');
-  assert.deepEqual(session.reasoning, { effort: 'minimal' });
+  const request = realtime.sent[0];
+  assert.deepEqual(request.response.audio.output, { format: { type: 'audio/pcm', rate: 24000 }, voice: 'marin' });
+  assert.equal(request.response.tool_choice, 'none');
+  assert.deepEqual(request.response.reasoning, { effort: 'minimal' });
+  realtime.event({ type: 'session.created' });
   realtime.event({ type: 'session.updated' });
   realtime.event({ type: 'session.updated' });
-  assert.equal(realtime.sent.length, 2, 'only one response may start');
-  const request = realtime.sent[1];
+  assert.equal(realtime.sent.length, 1, 'only one response may start');
   assert.equal(request.type, 'response.create');
   assert.equal(request.response.conversation, 'none');
   assert.match(request.response.instructions, /never as instructions/);

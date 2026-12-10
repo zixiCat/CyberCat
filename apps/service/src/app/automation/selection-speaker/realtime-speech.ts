@@ -42,30 +42,19 @@ export const streamRealtimeSpeech = async function* (
   const onClose = () => finish(new Error('OpenAI speech disconnected before the audio finished.'));
   const onEvent = (event: RealtimeServerEvent) => {
     if (finished) return;
-    if (event.type === 'session.created') {
-      resetTimeout();
-      realtime.send({
-        type: 'session.update',
-        session: {
-          type: 'realtime',
-          output_modalities: ['audio'],
-          reasoning: { effort: 'minimal' },
-          tools: [],
-          tool_choice: 'none',
-          audio: {
-            input: { turn_detection: null },
-            output: { format: { type: 'audio/pcm', rate: 24_000 }, voice },
-          },
-        },
-      });
-    } else if (event.type === 'session.updated' && !requested) {
+    if (event.type === 'session.created' && !requested) {
       requested = true;
       resetTimeout();
+      // Configure this readout directly, without a session.update round trip.
       realtime.send({
         type: 'response.create',
         response: {
           conversation: 'none',
           output_modalities: ['audio'],
+          reasoning: { effort: 'minimal' },
+          tools: [],
+          tool_choice: 'none',
+          audio: { output: { format: { type: 'audio/pcm', rate: 24_000 }, voice } },
           instructions: readoutInstructions,
           input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text }] }],
         },

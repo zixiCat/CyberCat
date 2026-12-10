@@ -43,7 +43,9 @@ export default async function (fastify: FastifyInstance) {
     } catch (error) {
       if (!controller.signal.aborted) {
         request.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'Speech playback failed');
-        writeSseEvent(reply, 'error', { message: 'Could not generate audio. Try again.' });
+        const message = error instanceof Error && ['LiveVoiceAccessError', 'LiveAuthenticationError'].includes(error.name)
+          ? error.message : 'Could not generate audio. Try again.';
+        writeSseEvent(reply, 'error', { message });
       }
     } finally {
       controller.abort();

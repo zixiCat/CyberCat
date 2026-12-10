@@ -150,6 +150,10 @@ const hookFixture = (filename) => {
   const lookups = [];
   const timers = new Map();
   let timerId = 0;
+  const browserWindow = {
+    setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
+    clearTimeout: id => timers.delete(id),
+  };
   class SSE {
     static CLOSED = 2;
     constructor(url) { this.url = url; this.listeners = new Map(); this.readyState = 0; sources.push(this); }
@@ -186,11 +190,17 @@ const hookFixture = (filename) => {
   }).code;
   vm.runInNewContext(compiled, {
     module, exports: module.exports, AbortController,
-    window: {
-      setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
-      clearTimeout: id => timers.delete(id),
-    },
+    window: browserWindow,
     require: name => {
+      if (name === './speech-stream') {
+        const speechModule = { exports: {} };
+        const speechPath = require.resolve('../apps/web/src/app/features/speech/speech-stream.ts');
+        vm.runInNewContext(transformSync(readFileSync(speechPath, 'utf8'), { loader: 'ts', format: 'cjs' }).code, {
+          module: speechModule, exports: speechModule.exports, window: browserWindow,
+          require: dependency => dependency === 'sse.js' ? { SSE } : { apiBaseUrl: '/api' },
+        });
+        return speechModule.exports;
+      }
       if (name === 'react') return {
         useRef: value => ({ current: value }),
         useCallback: callback => callback,
@@ -337,6 +347,94 @@ test('speech generation and PCM playback failures clear activity and react sad o
     assert.equal(f.state().reaction, reaction);
     assert.equal(errors.length, 1, failure);
   }
+});
+
+test('short readouts prepare silently and Play adopts buffered and future chunks from the same request', async () => {
+  const f = hookFixture('speech/use-speech-playback.ts');
+  const errors = [];
+  const hook = f.hooks.useSpeechPlayback('estimate', message => errors.push(message), 'estimate');
+  [...f.timers.values()][0]();
+  assert.equal(f.sources.length, 1);
+  const stream = f.sources[0];
+  stream.emit('audio', { data: 'buffered-pcm' });
+  assert.equal(f.players.length, 0, 'preparation cannot open an audio device or play');
+  assert.equal(f.state().activities.speech, undefined, 'preparation has no speaking reaction');
+  hook.speak('estimate');
+  assert.equal(f.sources.length, 1, 'Play must not restart generation');
+  assert.deepEqual(f.players[0].chunks, ['buffered-pcm']);
+  stream.emit('audio', { data: 'live-pcm' });
+  assert.deepEqual(f.players[0].chunks, ['buffered-pcm', 'live-pcm']);
+  stream.emit('complete', {});
+  assert.equal(f.players[0].finishCalls, 1);
+  f.players[0].finished.resolve();
+  await tick();
+  assert.equal(f.state().reaction.mood, 'happy');
+  assert.deepEqual(errors, []);
+});
+
+test('a completed prepared readout starts without reconnecting and waits for actual playback completion', async () => {
+  const f = hookFixture('speech/use-speech-playback.ts');
+  const hook = f.hooks.useSpeechPlayback('ready', () => undefined, 'ready');
+  [...f.timers.values()][0]();
+  f.sources[0].emit('audio', { data: 'ready-pcm' });
+  f.sources[0].emit('complete', {});
+  hook.speak('ready');
+  assert.equal(f.sources.length, 1);
+  assert.deepEqual(f.players[0].chunks, ['ready-pcm']);
+  assert.equal(f.state().reaction, null);
+  f.players[0].finished.resolve();
+  await tick();
+  assert.equal(f.state().reaction.mood, 'happy');
+});
+
+test('failed preparation stays quiet and retries on Play; unused preparation is cancelled on cleanup', () => {
+  const f = hookFixture('speech/use-speech-playback.ts');
+  const errors = [];
+  const hook = f.hooks.useSpeechPlayback('word', message => errors.push(message), 'word');
+  [...f.timers.values()][0]();
+  f.sources[0].emit('error', { message: 'temporary preparation failure' });
+  assert.deepEqual(errors, []);
+  hook.speak('word');
+  assert.equal(f.sources.length, 2);
+  f.cleanup();
+  assert.ok(f.sources.every(source => source.readyState === 2));
+  assert.deepEqual(errors, []);
+  const unused = hookFixture('speech/use-speech-playback.ts');
+  unused.hooks.useSpeechPlayback('other', () => undefined, 'other');
+  [...unused.timers.values()][0]();
+  unused.cleanup();
+  assert.equal(unused.sources[0].readyState, 2);
+  assert.equal(unused.players.length, 0);
+});
+
+test('long readouts stay on demand and early Play cancels the pending preparation timer', () => {
+  const f = hookFixture('speech/use-speech-playback.ts');
+  const hook = f.hooks.useSpeechPlayback('long', () => undefined, 'x'.repeat(241));
+  assert.equal(f.timers.size, 0);
+  assert.equal(f.sources.length, 0);
+  hook.speak('x'.repeat(241));
+  assert.equal(f.sources.length, 1);
+  f.cleanup();
+  const early = hookFixture('speech/use-speech-playback.ts');
+  const ready = early.hooks.useSpeechPlayback('ready', () => undefined, 'ready');
+  const preparationTimer = [...early.timers.keys()][0];
+  ready.speak('ready');
+  assert.equal(early.timers.has(preparationTimer), false);
+  assert.equal(early.sources.length, 1);
+  early.cleanup();
+});
+
+test('unused audio preparation has a bounded memory buffer and safely retries after overflow', () => {
+  const f = hookFixture('speech/use-speech-playback.ts');
+  const errors = [];
+  const hook = f.hooks.useSpeechPlayback('ready', message => errors.push(message), 'ready');
+  [...f.timers.values()][0]();
+  f.sources[0].emit('audio', { data: 'x'.repeat(1_400_001) });
+  assert.equal(f.sources[0].readyState, 2);
+  assert.deepEqual(errors, []);
+  hook.speak('ready');
+  assert.equal(f.sources.length, 2);
+  f.cleanup();
 });
 
 test('commands only celebrate exit code zero with no signal and terminal events settle once', () => {

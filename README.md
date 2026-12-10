@@ -108,15 +108,18 @@ Run palette search and desktop shortcut regression checks with `npm run test:qui
 ## Settings
 
 Click the gear icon, press **Ctrl+,** (**Command+,** on macOS), or find **Settings**
-in Quick search. Edit shared OpenAI settings, Assistant and Translation, speech,
-desktop shortcuts, Bash, and command-script credentials without opening File Explorer.
+in Quick search. Settings shows seven everyday controls: the shared OpenAI API key,
+Assistant and Translation model, speech model, voice, and three desktop shortcuts.
+Companion animation updates are available below those controls.
 
 **Save changes** or **Ctrl+S** writes the workspace `.env`. Existing API keys are
 never returned to the browser: leave their fields blank to keep them, enter a
 replacement, or explicitly select **Clear saved key**. Comments and unrelated
 settings are preserved. If another editor changes the file, reload before saving.
 Changes take effect after restarting; the desktop app offers **Restart now** after
-a successful save. Settings displays the actual file path, including reused profiles.
+a successful save. Prompt and log paths, endpoint and API-key overrides, limits,
+Bash setup, and command-script credentials stay in the workspace `.env` and are
+preserved when saving the simplified form.
 
 Run persistence, secret-redaction, request-access, and restart checks with `npm run test:settings`.
 
@@ -208,17 +211,17 @@ sync persistence, and failure-recovery checks.
 
 ## Selection Speaker
 
-The selection speaker listens for a global shortcut, reads the current Windows selection, and streams AI-generated speech from OpenAI's Realtime API directly to local playback. The default speech model is `gpt-realtime-2.1` with the `marin` voice. Audio is PCM16, mono, 24 kHz; no temporary audio file is needed. Pressing the shortcut again cancels the previous readout.
+The selection speaker listens for a global shortcut, reads the current Windows selection, and streams AI-generated speech from OpenAI's Live API directly to local playback. The default speech model is `gpt-live-1.1` with the `marin` voice. Audio is PCM16, mono, 24 kHz; no temporary audio file is needed. Pressing the shortcut again cancels the previous readout.
 
 Set `OPENAI_API_KEY` in Settings or your local, ignored `.env` file. Selection Assistant, Translation, and speech share it. `OPENAI_BASE_URL` defaults to `https://api.openai.com/v1`. Saved keys are never returned to the browser. The command library's Qwen test scripts continue to use their separate XGD settings.
 
-CyberFish uses bounded Realtime responses for readout. GPT-Live is intended for continuous voice conversations. The older `/audio/speech` models are deprecated; see [OpenAI's speech guidance](https://developers.openai.com/api/docs/guides/text-to-speech).
+CyberFish uses the GPT-Live primary WebSocket at `/v1/live/sessions`. It supplies the text and voice at startup, drives the session with generated silent input, and streams returned audio immediately. No microphone capture or delegated reasoning model is used for readout. Because Live has no per-response completion event, CyberFish closes after output becomes quiet, allowing longer pauses when the transcript has not covered the supplied text, and waits for session finalization. This is application-controlled endpoint detection; it does not guarantee verbatim delivery. Existing explicitly configured Realtime models remain supported through their original API.
 
 Configure it in [`.env.example`](./.env.example) through these variables:
 
 - `SELECTION_SPEAKER_SHORTCUT` to change the global shortcut
 - `SELECTION_SPEAKER_API_KEY` and `SELECTION_SPEAKER_BASE_URL` optionally override the shared OpenAI settings
-- `SELECTION_SPEAKER_MODEL` to choose the Realtime speech model (`gpt-realtime-2.1` by default)
+- `SELECTION_SPEAKER_MODEL` to choose the speech model (`gpt-live-1.1` by default)
 - `SELECTION_SPEAKER_VOICE` to choose an OpenAI voice; `marin` and `cedar` are recommended
 - `SELECTION_SPEAKER_MAX_INPUT_LENGTH` to cap the captured selection before sending it upstream
 
@@ -227,6 +230,12 @@ Run speech and playback regression checks with `npm run test:speech`.
 ## Selection Assistant
 
 The selection assistant starts with the service on Windows, listens for a global shortcut, reads the current selection, sends it through the OpenAI Responses API using `gpt-6.1-terra`, shows the streamed result in the web UI, and appends each output to a local Markdown log.
+
+Assistant and Translation request `reasoning.effort: none`. If a configured model
+rejects that value, CyberFish uses its lowest accepted effort and remembers it
+until the service restarts. GPT-Live readout has no delegated reasoning backend.
+Explicitly selected Realtime models use `minimal`, their lowest supported effort.
+No extra configuration is needed.
 
 You can also type or paste text into **Ask about text** in the Selection Assistant
 panel. Click **Ask assistant** or press **Enter** to submit. **Ctrl+Enter** (or
@@ -251,8 +260,10 @@ Configure it in [`.env.example`](./.env.example) through these variables:
 Translation reuses the Selection Assistant API key, base URL, and model for
 English–Chinese translations. Meanings, pronunciation text, and translations are
 AI-generated and labeled as such; they are not verified dictionary definitions.
-**Play audio** also uses the shared OpenAI speech model through the local service.
-Audio streams to browser playback using Server-Sent Events; the browser does not need an installed speech voice. The active audio button becomes **Stop audio** while playback is loading or playing. Starting another readout or leaving the result stops the current one.
+The speaker icon also uses the shared OpenAI speech model through the local service.
+Audio streams to browser playback using Server-Sent Events; the browser does not need an installed speech voice. A spinning icon indicates generation and can be clicked to cancel; a stop icon appears during playback. Starting another readout or leaving the result stops the current one.
+After a result appears, CyberFish silently prepares one readout of at most 240 characters: the word pronunciation, standard translation, or interpreted translation. This starts a speech API request even before Play is clicked. Playback uses the already-arriving audio and continues streaming future chunks through the same request; no audio plays until you press the speaker. Changing the result cancels unused preparation, and longer text is generated on demand. The selection shortcut uses a 120 ms startup buffer and 40 ms edge padding instead of the previous half-second buffer and half-second padding.
+Successfully generated clips of at most 240 characters are cached only in service memory for ten minutes (32 clips, 8 MiB total); repeating a clip replays the cached audio. Live clips enter this cache only after the output transcript covers the text and the session finalizes. Failed or cancelled generations are not cached. Cache entries are separated by credentials, endpoint, model, voice, and text; no audio cache is written to disk.
 
 After submitting a single English word, a local spelling check uses US and UK
 English dictionaries through `nspell`. An unrecognized spelling such as

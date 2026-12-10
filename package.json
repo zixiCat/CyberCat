@@ -1,6 +1,6 @@
 {
   "name": "@cyber-fish/source",
-  "version": "2.0.3",
+  "version": "2.1.0",
   "description": "CyberFish web and service control panel for personal scripts.",
   "license": "MIT",
   "scripts": {
@@ -10,8 +10,8 @@
     "test:web-typecheck": "node --test tests/webpack-typecheck-roots.test.cjs",
     "test:animation": "node --test tests/selection-geometry.test.cjs",
     "test:quick-access": "node --test tests/quick-access.test.cjs tests/desktop-quick-access.test.cjs",
-    "test:selection-assistant": "node --test tests/selection-assistant.test.cjs",
-    "test:speech": "node --test tests/selection-speaker.test.cjs tests/selection-speaker-playback.test.cjs tests/selection-speaker-plugin.test.cjs tests/speech-route.test.cjs",
+    "test:selection-assistant": "node --test tests/selection-assistant.test.cjs tests/openai-reasoning.test.cjs",
+    "test:speech": "node --test tests/selection-speaker.test.cjs tests/selection-speaker-playback.test.cjs tests/selection-speaker-plugin.test.cjs tests/speech-route.test.cjs tests/speech-synthesis.test.cjs tests/live-speech.test.cjs",
     "test:pet": "node --test tests/pet-*.test.cjs",
     "test:translation": "node --test tests/translation.test.cjs",
     "start": "nx run-many --target=serve --projects=@cyber-fish/service,@cyber-fish/web --parallel=2 --outputStyle=stream",

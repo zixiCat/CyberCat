@@ -2,6 +2,7 @@ import path from 'node:path';
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { app } from './app/app';
+import { registerSseShutdown } from './app/services/commands/sse';
 
 export interface ServerOptions {
   webRoot?: string;
@@ -12,6 +13,7 @@ export interface ServerOptions {
 
 export const createServer = ({ webRoot, settingsFilePath, petCacheRoot, petBundledRoot }: ServerOptions = {}) => {
   const server = Fastify({ logger: true });
+  registerSseShutdown(server);
   const workspaceRoot = path.resolve(process.env.SCRIPTS_ROOT || process.cwd());
 
   server.register(app, {

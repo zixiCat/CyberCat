@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { parseEnv } = require('node:util');
 const { EventEmitter } = require('node:events');
+const http = require('node:http');
 const { test } = require('node:test');
 const { transformSync } = require('esbuild');
 
@@ -17,6 +18,8 @@ const { updateEnvDocument } = require('../apps/service/src/app/services/settings
 const { buildSettingsUpdates } = require('../apps/web/src/app/features/settings/settings-types.ts');
 const { loadWorkspaceEnvironment } = require('../desktop/workspace.cjs');
 const { registerSettings } = require('../desktop/settings.cjs');
+const selectionRoutes = require('../apps/service/src/app/routes/selection-assistant.ts').default;
+const { registerSseShutdown, openSseStream, writeSseEvent } = require('../apps/service/src/app/services/commands/sse.ts');
 
 const fixture = async (t, source = 'OPENAI_API_KEY=sentinel-private-key\nSELECTION_ASSISTANT_MODEL=original-model\n') => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'cyberfish-settings-'));
@@ -184,9 +187,61 @@ test('only the main CyberFish renderer can request a restart', async () => {
   assert.throws(() => handler({ sender: {}, senderFrame: mainFrame }), /Unknown/);
   assert.throws(() => handler({ sender: webContents, senderFrame: {} }), /Unknown/);
   assert.equal(handler({ sender: webContents, senderFrame: mainFrame }), true);
+  assert.equal(handler({ sender: webContents, senderFrame: mainFrame }), true);
   assert.deepEqual(calls, []);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls, ['relaunch', 'quit']);
   app.emit('will-quit');
   assert.equal(calls.at(-1), 'remove:settings:restart');
+});
+
+test('restart closes persistent Assistant and nested SSE streams before waiting for HTTP shutdown', async t => {
+  const app = require('fastify')();
+  const clients = [];
+  let subscriptions = 0;
+  let lastUpdate;
+  let commandReply;
+  registerSseShutdown(app);
+  app.decorate('selectionAssistant', {
+    getSnapshot: () => ({ entries: [] }),
+    subscribe: callback => { subscriptions++; lastUpdate = callback; return () => { subscriptions--; }; },
+  });
+  await app.register(selectionRoutes);
+  await app.register(async nested => {
+    nested.get('/command-output', async (_request, reply) => {
+      commandReply = reply;
+      openSseStream(reply);
+      writeSseEvent(reply, 'start', { name: 'fixture-command' });
+    });
+  });
+  t.after(async () => {
+    for (const client of clients) client.destroy();
+    app.server.closeAllConnections();
+    await app.close();
+  });
+  const address = await app.listen({ host: '127.0.0.1', port: 0 });
+  const connect = url => new Promise((resolve, reject) => {
+    const request = http.get(`${address}${url}`, { agent: false }, response => {
+      response.once('data', () => resolve(response));
+      response.on('error', reject);
+      clients.push(response);
+    });
+    request.on('error', reject);
+  });
+  const assistant = await connect('/selection-assistant/stream');
+  const output = await connect('/command-output');
+  assert.equal(subscriptions, 1);
+  assert.equal(assistant.readableEnded, false);
+  assert.equal(output.readableEnded, false);
+  let timeout;
+  try {
+    await Promise.race([
+      app.close(),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Restart is blocked by an open SSE connection.')), 1000); }),
+    ]);
+  } finally { clearTimeout(timeout); }
+  assert.equal(subscriptions, 0, 'closing the server must unsubscribe the Assistant');
+  assert.equal(commandReply.raw.writableEnded, true);
+  assert.doesNotThrow(() => lastUpdate({ id: 'late-update' }));
+  assert.doesNotThrow(() => writeSseEvent(commandReply, 'stdout', { text: 'late output' }));
 });

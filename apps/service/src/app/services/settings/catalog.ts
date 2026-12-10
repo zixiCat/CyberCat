@@ -7,7 +7,7 @@ export const settingsCatalog = [
   { key: 'SELECTION_ASSISTANT_BASE_URL', label: 'Assistant base URL override', group: 'Assistant and Translation', placeholder: '', description: 'Leave blank to use the shared OpenAI base URL.' },
   { key: 'SELECTION_ASSISTANT_PROMPT_PATH', label: 'Prompt file', group: 'Assistant and Translation', placeholder: 'Built-in prompt', description: 'Relative paths start in the CyberFish workspace.' },
   { key: 'SELECTION_ASSISTANT_LOG_PATH', label: 'Assistant log file', group: 'Assistant and Translation', placeholder: 'tmp/selection-assistant-log.md', description: '' },
-  { key: 'SELECTION_SPEAKER_MODEL', label: 'Speech model', group: 'Speech', placeholder: 'gpt-realtime-2.1', description: '' },
+  { key: 'SELECTION_SPEAKER_MODEL', label: 'Speech model', group: 'Speech', placeholder: 'gpt-live-1.1', description: '' },
   { key: 'SELECTION_SPEAKER_VOICE', label: 'Voice', group: 'Speech', placeholder: 'marin', description: '' },
   { key: 'SELECTION_SPEAKER_SHORTCUT', label: 'Read selection shortcut', group: 'Speech', placeholder: 'Ctrl+Shift+0', description: '' },
   { key: 'SELECTION_SPEAKER_MAX_INPUT_LENGTH', label: 'Maximum characters', group: 'Speech', placeholder: '600', description: '' },

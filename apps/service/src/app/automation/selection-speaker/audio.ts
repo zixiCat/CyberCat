@@ -5,8 +5,8 @@ import ffplayStatic = require('ffplay-static');
 const PCM_SAMPLE_RATE = 24_000;
 const PCM_CHANNEL_COUNT = 1;
 const PCM_BITS_PER_SAMPLE = 16;
-const STARTUP_BUFFER_MS = 500;
-const EDGE_PADDING_MS = 500;
+const STARTUP_BUFFER_MS = 120;
+const EDGE_PADDING_MS = 40;
 
 const PCM_BYTES_PER_SAMPLE = PCM_BITS_PER_SAMPLE / 8;
 const PCM_BYTES_PER_SECOND = PCM_SAMPLE_RATE * PCM_CHANNEL_COUNT * PCM_BYTES_PER_SAMPLE;
@@ -34,6 +34,8 @@ const startFfplay = (controller: AbortController): PlaybackProcess => {
     '-f', 's16le',
     '-ar', String(PCM_SAMPLE_RATE),
     '-ac', String(PCM_CHANNEL_COUNT),
+    '-probesize', '32',
+    '-analyzeduration', '0',
     '-i', 'pipe:0',
   ]);
 

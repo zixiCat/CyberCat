@@ -7,7 +7,7 @@ export interface PcmPlayer {
 
 // The speech service streams signed little-endian PCM16, mono, at 24 kHz.
 export const createPcmPlayer = (): PcmPlayer => {
-  const context = new window.AudioContext();
+  const context = new window.AudioContext({ latencyHint: 'interactive' });
   const sources = new Set<AudioBufferSourceNode>();
   let nextStart = 0;
   let remainingByte: number | undefined;

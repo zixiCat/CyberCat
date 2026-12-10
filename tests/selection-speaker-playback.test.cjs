@@ -74,30 +74,30 @@ test('short audio flushes at stream end with unchanged PCM24k settings and edge 
   assert.equal(f.children.length, 1);
   assert.deepEqual(Array.from(f.spawnCalls[0].args), [
     '-nodisp', '-autoexit', '-loglevel', 'error', '-f', 's16le',
-    '-ar', '24000', '-ac', '1', '-i', 'pipe:0',
+    '-ar', '24000', '-ac', '1', '-probesize', '32', '-analyzeduration', '0', '-i', 'pipe:0',
   ]);
   const child = f.children[0];
   assert.equal(child.stdout.resumed, true);
   assert.equal(child.stderr.resumed, true);
-  assert.deepEqual(child.stdin.writes, [Buffer.concat([Buffer.alloc(24000), first, second]), Buffer.alloc(24000)]);
+  assert.deepEqual(child.stdin.writes, [Buffer.concat([Buffer.alloc(1920), first, second]), Buffer.alloc(1920)]);
   assert.equal(child.stdin.ended, true);
   assert.equal(child.kills, 0);
 });
 
-test('startup buffering waits for 500ms of PCM, then streams later deltas separately', async () => {
+test('startup begins after only 120ms of PCM and streams later deltas before completion', async () => {
   const f = fixture();
   const gate = deferred();
   const playing = f.playback.play((async function* () {
-    yield Buffer.alloc(12000, 1);
+    yield Buffer.alloc(2880, 1);
     await gate.promise;
-    yield Buffer.alloc(12000, 2);
+    yield Buffer.alloc(2880, 2);
     yield Buffer.alloc(100, 3);
   })());
   await tick();
   assert.equal(f.children.length, 0);
   gate.resolve();
   await playing;
-  assert.deepEqual(f.children[0].stdin.writes.map(value => value.length), [48000, 100, 24000]);
+  assert.deepEqual(f.children[0].stdin.writes.map(value => value.length), [7680, 100, 1920]);
 });
 
 test('stop before play prevents a late request from consuming audio or launching ffplay', async () => {

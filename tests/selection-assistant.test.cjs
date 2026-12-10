@@ -131,6 +131,7 @@ test('manual multiline text uses the existing prompts, configured model, streami
   assert.equal(requests.at(-1).model, config.model);
   assert.equal(requests.at(-1).stream, true);
   assert.equal(requests.at(-1).store, false);
+  assert.deepEqual(requests.at(-1).reasoning, { effort: 'none' });
   assert.equal(requests.at(-1).temperature, undefined);
   assert.equal(requests.at(-1).messages, undefined);
   assert.match(requests.at(-1).instructions, /translation and sentence-optimization assistant/);

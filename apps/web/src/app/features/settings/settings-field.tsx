@@ -1,4 +1,4 @@
-import { Checkbox, Form, Input } from 'antd';
+import { Checkbox, Form, Input, theme } from 'antd';
 import { Eye, EyeOff } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import type { SettingsField as Field } from './settings-types';
@@ -13,6 +13,7 @@ interface SettingsFieldProps {
 }
 
 export const SettingsField = ({ field, value, cleared, disabled, onChange, onClear }: SettingsFieldProps) => {
+  const { token } = theme.useToken();
   const id = `setting-${field.key}`;
   const inputProps = {
     id, value, disabled: disabled || cleared,
@@ -21,7 +22,7 @@ export const SettingsField = ({ field, value, cleared, disabled, onChange, onCle
     'aria-describedby': field.description ? `${id}-help` : undefined,
   };
   return (
-    <Form.Item label={<span>{field.label}</span>} htmlFor={id} className="mb-0!">
+    <Form.Item label={<span>{field.label}</span>} htmlFor={id} className="settings-field mb-0!">
       <div className="flex flex-col gap-1.25">
       {field.secret ? (
         <Input.Password {...inputProps} autoComplete="new-password"
@@ -30,7 +31,7 @@ export const SettingsField = ({ field, value, cleared, disabled, onChange, onCle
             ? <EyeOff size={16} aria-label="Hide entered key" />
             : <Eye size={16} aria-label="Show entered key" />} />
       ) : <Input {...inputProps} placeholder={field.placeholder} />}
-      {field.description && <p id={`${id}-help`} className="m-0 text-(--app-text-secondary)">{field.description}</p>}
+      {field.description && <p id={`${id}-help`} className="m-0" style={{ color: token.colorTextSecondary }}>{field.description}</p>}
       {field.secret && field.configured && (
         <Checkbox checked={cleared} disabled={disabled} aria-label={`Clear saved ${field.label}`}
           onChange={(event) => onClear(event.target.checked)}>

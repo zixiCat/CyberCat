@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import type { SelectionAssistantConfig } from './config';
+import { withMinimumReasoning } from '../../services/openai-reasoning';
 
 export const generateSelectionAssistantResponse = async (
   config: Pick<SelectionAssistantConfig, 'apiKey' | 'baseUrl' | 'model'>,
@@ -13,13 +14,14 @@ export const generateSelectionAssistantResponse = async (
     apiKey: config.apiKey,
     baseURL: config.baseUrl,
   });
-  const stream = await client.responses.create({
+  const stream = await withMinimumReasoning(config, (reasoning) => client.responses.create({
     model: config.model,
+    reasoning,
     stream: true,
     store: false,
     instructions: prompts.systemPrompt,
     input: prompts.userPrompt,
-  });
+  }));
 
   let outputText = '';
   let completed = false;

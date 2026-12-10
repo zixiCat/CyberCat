@@ -93,6 +93,16 @@ test('provider failures and empty streams emit a safe error without a completion
   } finally { await app.close(); }
 });
 
+test('voice access errors explain the setting to change without exposing a credential', async () => {
+  synthesize = async () => { throw Object.assign(new Error('GPT-Live denied access to the configured voice. Choose another Live API voice in Settings.'), { name: 'LiveVoiceAccessError' }); };
+  const app = await makeApp();
+  try {
+    const response = await app.inject({ method: 'POST', url: '/speech/stream', payload: { text: 'Hello' } });
+    assert.match(events(response.payload)[0].data.message, /configured voice/);
+    assert.doesNotMatch(response.payload, /fixture-key/);
+  } finally { await app.close(); }
+});
+
 test('disconnecting the browser aborts provider generation', async () => {
   let aborted;
   const finished = new Promise((resolve) => { aborted = resolve; });
@@ -118,6 +128,7 @@ test('browser PCM scheduling preserves split samples, resamples at 24 kHz, and s
   const nodes = [];
   let closed = 0;
   class AudioContext {
+    constructor(options) { assert.deepEqual(options, { latencyHint: 'interactive' }); }
     currentTime = 1;
     destination = {};
     resume = async () => undefined;
