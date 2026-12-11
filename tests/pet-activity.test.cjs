@@ -222,6 +222,7 @@ const hookFixture = (filename) => {
       if (name === 'match-sorter' || name === 'react/jsx-runtime') return require(name);
       if (name === 'antd') return { Alert: 'Alert', Button: 'Button', Spin: 'Spin' };
       if (name.endsWith('/text-composer')) return { TextComposer: 'TextComposer' };
+      if (name.endsWith('/loading-indicator')) return { ResultLoading: 'ResultLoading' };
       if (name.endsWith('/animated-list')) return { AnimatedList: 'AnimatedList' };
       if (name === './translation-result') return { TranslationResult: 'TranslationResult' };
       if (name === './translation-api') return {

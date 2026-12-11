@@ -1,5 +1,11 @@
 # Technical Stack Guidelines
 
+## OpenAI response latency
+
+- Request `reasoning.effort: none` for Assistant and Translation. If rejected, use only `minimal` or `low`; never escalate to `medium` or higher.
+- Never omit effort on a reasoning model to fall back to the provider's default. If the model accepts none of the allowed low-effort levels, report the incompatibility.
+- Keep GPT-Live readout free of delegated reasoning. Explicit Realtime readouts use `minimal`.
+
 ## 1. Fastify 5 & Modular Architecture
 
 - **Framework:** Use **Fastify v5**. Adhere to the latest breaking changes (e.g., streamlined hook handling).

@@ -1,7 +1,9 @@
 import type { Reasoning, ReasoningEffort } from 'openai/resources/shared';
 
-const efforts = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'] as const;
+const efforts = ['none', 'minimal', 'low'] as const;
 const acceptedEfforts = new Map<string, ReasoningEffort | undefined>();
+const reasoningModel = (model: string) => /^(?:gpt-(?:[5-9]|[1-9]\d)|o[134](?:-|$))/i.test(model);
+const incompatibleEffort = () => new Error('This model does not accept reasoning effort none, minimal, or low. Choose a model that supports low-effort responses.');
 
 export const withMinimumReasoning = async <T>(
   config: { baseUrl: string; model: string },
@@ -28,6 +30,8 @@ export const withMinimumReasoning = async <T>(
         (!/^unsupported_(value|parameter)$/.test(failure.code ?? '') && !/unsupported|not supported|does not support/i.test(message))) throw error;
       if (failure.code === 'unsupported_parameter' || /unsupported parameter/i.test(message)) {
         // Non-reasoning models have no effort setting.
+        // Never omit it on a reasoning model: that could restore its medium default.
+        if (reasoningModel(config.model)) throw incompatibleEffort();
         if (effort === undefined) throw error;
         effort = undefined;
         continue;
@@ -35,7 +39,7 @@ export const withMinimumReasoning = async <T>(
       const supported = message.match(/supported values(?: are)?\s*:\s*([\s\S]*)/i)?.[1];
       const allowed = supported?.match(/\b(?:none|minimal|low|medium|high|xhigh)\b/g);
       const next = efforts.find((value) => !attempted.has(value) && (!allowed || allowed.includes(value)));
-      if (!next) throw error;
+      if (!next) throw incompatibleEffort();
       effort = next;
     }
   }

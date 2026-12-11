@@ -21,23 +21,28 @@ export const SettingsField = ({ field, value, cleared, disabled, onChange, onCle
     maxLength: 4096, spellCheck: false, autoComplete: 'off',
     'aria-describedby': field.description ? `${id}-help` : undefined,
   };
+  const controlWidth = field.key === 'SELECTION_SPEAKER_VOICE' ? 'max-w-55'
+    : field.secret ? 'max-w-110' : 'max-w-80';
   return (
-    <Form.Item label={<span>{field.label}</span>} htmlFor={id} className="settings-field mb-0!">
+    <Form.Item className="settings-field mb-0!">
       <div className="flex flex-col gap-1.25">
-      {field.secret ? (
-        <Input.Password {...inputProps} autoComplete="new-password"
-          placeholder={cleared ? 'Saved key will be cleared' : field.configured ? 'Saved key — enter a replacement' : 'Not configured'}
-          iconRender={(visible) => visible
-            ? <EyeOff size={16} aria-label="Hide entered key" />
-            : <Eye size={16} aria-label="Show entered key" />} />
-      ) : <Input {...inputProps} placeholder={field.placeholder} />}
-      {field.description && <p id={`${id}-help`} className="m-0" style={{ color: token.colorTextSecondary }}>{field.description}</p>}
-      {field.secret && field.configured && (
-        <Checkbox checked={cleared} disabled={disabled} aria-label={`Clear saved ${field.label}`}
-          onChange={(event) => onClear(event.target.checked)}>
-          Clear saved key
-        </Checkbox>
-      )}
+        <label htmlFor={id} className="font-medium">{field.label}</label>
+        {field.description && <p id={`${id}-help`} className="m-0 leading-5" style={{ color: token.colorTextSecondary }}>{field.description}</p>}
+        <div className={`w-full ${controlWidth}`}>
+          {field.secret ? (
+            <Input.Password {...inputProps} autoComplete="new-password"
+              placeholder={cleared ? 'Saved key will be cleared' : field.configured ? 'Saved key — enter a replacement' : 'Not configured'}
+              iconRender={(visible) => visible
+                ? <EyeOff size={16} aria-label="Hide entered key" />
+                : <Eye size={16} aria-label="Show entered key" />} />
+          ) : <Input {...inputProps} placeholder={field.placeholder} />}
+        </div>
+        {field.secret && field.configured && (
+          <Checkbox checked={cleared} disabled={disabled} aria-label={`Clear saved ${field.label}`}
+            onChange={(event) => onClear(event.target.checked)}>
+            Clear saved key
+          </Checkbox>
+        )}
       </div>
     </Form.Item>
   );

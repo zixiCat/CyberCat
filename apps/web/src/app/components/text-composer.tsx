@@ -1,4 +1,5 @@
 import { Button } from 'antd';
+import { LoadingIndicator } from './loading-indicator';
 import { SubmitTextArea, textSubmitHint, type SubmitTextAreaProps } from './submit-text-area';
 
 interface TextComposerProps extends Omit<SubmitTextAreaProps, 'variant' | 'className' | 'classNames' | 'submitDisabled' | 'aria-describedby'> {
@@ -59,7 +60,7 @@ export const TextComposer = ({
           type="default"
           htmlType="submit"
           size="middle"
-          loading={isBusy}
+          loading={isBusy ? { icon: <LoadingIndicator size={14} /> } : false}
           disabled={!!blocked}
           className="operation-button"
           data-shortcut="primary"

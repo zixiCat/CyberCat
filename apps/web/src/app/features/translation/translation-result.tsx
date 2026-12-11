@@ -1,4 +1,5 @@
 import { Alert, Button, message } from 'antd';
+import { Copy } from 'lucide-react';
 import { AnimatedList } from '../../components/animation/animated-list';
 import type { TranslationEntry } from './translation-api';
 import { useSpeechPlayback } from '../speech/use-speech-playback';
@@ -91,10 +92,12 @@ export const TranslationResult = ({ entry: { query, result }, onCorrection, onTr
       )}
       {result.kind === 'word' && (
         <>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.25">
             <SpeechPlaybackButton label="Play synthesized word pronunciation" active={activeText === query}
               loading={loading} onClick={() => speak(query)} />
-            <span className="text-base">{result.pronunciation}</span>
+            <span className="min-w-0 text-base wrap-anywhere">{result.pronunciation}</span>
+            <Button type="text" className="size-8! shrink-0" aria-label="Copy phonetic transcription"
+              icon={<Copy size={16} aria-hidden="true" />} onClick={() => void copy(result.pronunciation)} />
           </div>
           <p className="border-b border-(--app-border) pb-2 text-(--app-text-secondary)">
             {source.label} → {target.label}

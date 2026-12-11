@@ -1,11 +1,11 @@
-import { Alert, Spin } from 'antd';
-import { LoaderCircle } from 'lucide-react';
+import { Alert } from 'antd';
 import { AnimatePresence, motion } from 'motion/react';
 import { useImperativeHandle, type Ref } from 'react';
 import { useSetState } from 'react-use';
 import { SelectionAssistantMarkdown } from './selection-assistant-markdown';
 import { useSelectionAssistantFeed } from './use-selection-assistant-feed';
 import { SelectionAssistantInput } from './selection-assistant-input';
+import { ResultLoading } from '../../components/loading-indicator';
 
 interface SelectionAssistantPanelProps {
   onEntry: () => void;
@@ -60,25 +60,12 @@ export const SelectionAssistantPanel = ({ onEntry, ref }: SelectionAssistantPane
                 transition={{ duration: 0.18, ease: 'easeOut' }}
                 className="assistant-entry"
               >
-                {entry.status === 'loading' ? (
-                  <div className="assistant-loading">
-                    <Spin indicator={<LoaderCircle aria-hidden="true" />} />
-                    Starting the assistant…
-                  </div>
+                {entry.status === 'loading' || (entry.status === 'streaming' && !entry.outputText) ? (
+                  <ResultLoading label="Generating assistant response" />
                 ) : entry.errorMessage ? (
                   <Alert type="error" showIcon message={entry.errorMessage} />
                 ) : (
-                  <div className="assistant-result">
-                    {entry.status === 'streaming' ? (
-                      <div className="assistant-streaming">
-                        <motion.span
-                          animate={{ opacity: [0.35, 1, 0.35] }}
-                          transition={{ duration: 1.2, ease: 'easeInOut', repeat: Infinity }}
-                          className="streaming-dot"
-                        />
-                        Generating response…
-                      </div>
-                    ) : null}
+                  <div className="assistant-result" aria-busy={entry.status === 'streaming'}>
                     <div className="selection-assistant-markdown">
                       <SelectionAssistantMarkdown
                         outputText={entry.outputText}

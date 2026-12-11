@@ -221,39 +221,10 @@
     gap: 20px;
   }
 
-  .assistant-loading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-    color: var(--app-color-primary-text);
-    font-size: 14px;
-    background: var(--app-color-primary-bg);
-    border: 1px solid var(--app-color-primary-border);
-    border-radius: var(--app-radius-control);
-  }
-
   .assistant-result {
     padding: 20px;
     border: 1px solid var(--app-border);
     border-radius: var(--app-radius-surface);
-  }
-
-  .assistant-streaming {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-    color: var(--app-color-primary-text);
-    font-size: 14px;
-  }
-
-  .streaming-dot {
-    width: 8px;
-    height: 8px;
-    color: var(--app-color-primary);
-    background: currentcolor;
-    border-radius: 50%;
   }
 
   .selection-assistant-markdown {

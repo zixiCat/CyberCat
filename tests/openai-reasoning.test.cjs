@@ -44,9 +44,8 @@ test('Responses use none when supported and select the lowest advertised fallbac
     'fixture-none': { supported: ['medium', 'none', 'low'] },
     'fixture-minimal': { supported: ['high', 'minimal', 'low'] },
     'fixture-low': { supported: ['high', 'medium', 'low'] },
-    'fixture-high': { supported: ['high'] },
   });
-  for (const effort of ['none', 'minimal', 'low', 'high']) {
+  for (const effort of ['none', 'minimal', 'low']) {
     const start = f.requests.length;
     await f.run(`fixture-${effort}`);
     assert.deepEqual(f.requests.slice(start).map(request => request.reasoning.effort),
@@ -65,9 +64,21 @@ test('providers without an allowed-values list are tried in ascending order with
   await f.run('fixture-unlisted');
   assert.deepEqual(f.requests.map(request => request.reasoning.effort), ['none', 'minimal', 'low']);
   const start = f.requests.length;
-  await assert.rejects(f.run('fixture-incompatible'), /Unsupported value/);
+  await assert.rejects(f.run('fixture-incompatible'), /does not accept reasoning effort/);
   assert.deepEqual(f.requests.slice(start).map(request => request.reasoning.effort),
-    ['none', 'minimal', 'low', 'medium', 'high', 'xhigh']);
+    ['none', 'minimal', 'low']);
+});
+
+test('models requiring higher effort never receive a medium or high fallback', async t => {
+  const f = await fixture(t, { 'fixture-high': { supported: ['medium', 'high', 'xhigh'] } });
+  await assert.rejects(f.run('fixture-high'), /does not accept reasoning effort/);
+  assert.deepEqual(f.requests.map(request => request.reasoning.effort), ['none']);
+});
+
+test('reasoning models cannot silently fall back to an omitted effort and its medium default', async t => {
+  const f = await fixture(t, { 'gpt-6.1-terra': { supported: [undefined] } });
+  await assert.rejects(f.run('gpt-6.1-terra'), /does not accept reasoning effort/);
+  assert.deepEqual(f.requests.map(request => request.reasoning), [{ effort: 'none' }]);
 });
 
 test('non-reasoning models omit an unsupported reasoning parameter', async t => {

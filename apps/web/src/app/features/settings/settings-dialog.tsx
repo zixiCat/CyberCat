@@ -3,10 +3,10 @@ import { useEffect, useEffectEvent } from 'react';
 import { useSetState } from 'react-use';
 import { AnimatedModal } from '../../components/animation/animated-modal';
 import { SettingsField } from './settings-field';
+import { SettingsLayout } from './settings-layout';
 import { useSettingsStore } from './settings-store';
 import { useSettingsConfiguration } from './use-settings-configuration';
 import { PetSyncPanel } from '../pet/pet-sync-panel';
-import './settings-dialog.css';
 
 const settingsSections = [
   { id: 'openai', title: 'OpenAI', keys: ['OPENAI_API_KEY', 'SELECTION_ASSISTANT_MODEL'] },
@@ -15,6 +15,16 @@ const settingsSections = [
     'SELECTION_ASSISTANT_SHORTCUT', 'SELECTION_SPEAKER_SHORTCUT', 'CYBERFISH_PALETTE_SHORTCUT',
   ] },
 ] as const;
+
+const fieldPresentation: Record<string, { label: string; description: string }> = {
+  OPENAI_API_KEY: { label: 'API key', description: 'Shared by Assistant, Translation, and speech.' },
+  SELECTION_ASSISTANT_MODEL: { label: 'Text model', description: 'The OpenAI model used for Assistant and Translation.' },
+  SELECTION_SPEAKER_MODEL: { label: 'Speech model', description: 'The OpenAI model used to generate spoken audio.' },
+  SELECTION_SPEAKER_VOICE: { label: 'Voice', description: 'The voice used when reading text aloud.' },
+  SELECTION_ASSISTANT_SHORTCUT: { label: 'Ask assistant shortcut', description: 'Runs Assistant on text selected in another app.' },
+  SELECTION_SPEAKER_SHORTCUT: { label: 'Read aloud shortcut', description: 'Reads text selected in another app.' },
+  CYBERFISH_PALETTE_SHORTCUT: { label: 'Quick search shortcut', description: 'Opens Quick search from any app. Ctrl+K always works inside CyberFish.' },
+};
 
 export const SettingsDialog = () => {
   const { token } = theme.useToken();
@@ -51,13 +61,13 @@ export const SettingsDialog = () => {
     <AnimatedModal title="Settings" open={isOpen} onCancel={dismiss} closable={false}
       afterOpenChange={(visible) => setRestart({ entered: visible })}
       afterClose={settings.reset}
-      width="min(720px, calc(100vw - 40px))"
+      width="min(880px, calc(100vw - 40px))"
       style={{ top: 20, paddingBottom: 0, maxWidth: 'calc(100vw - 40px)' }}
       styles={{
-        container: { padding: 20, borderRadius: token.borderRadiusLG, height: 'min(860px, calc(100dvh - 40px))', display: 'flex', flexDirection: 'column' },
-        header: { marginBottom: 20 },
-        body: { flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' },
-        footer: { marginTop: 20 },
+        container: { padding: 0, borderRadius: token.borderRadiusLG, height: 'min(780px, calc(100dvh - 40px))', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
+        header: { margin: 0, padding: 20 },
+        body: { flex: 1, minHeight: 0, overflow: 'hidden' },
+        footer: { margin: 0, padding: 20 },
       }}
       footer={
         <div className="flex flex-wrap justify-end gap-2.5">
@@ -76,28 +86,36 @@ export const SettingsDialog = () => {
         </div>
       }
     >
-      <Form layout="horizontal" labelAlign="left" labelWrap colon={false} requiredMark={false}
-        onFinish={() => void settings.save()} className="settings-form flex flex-col gap-5 text-sm">
-        <p className="m-0" style={{ color: token.colorTextSecondary }}>Changes apply after restarting CyberFish.</p>
-        {((isOpen && !entered) || settings.loading) && <Spin aria-label="Loading settings" />}
-        {(settings.error || restartError) && <Alert type="error" title={settings.error || restartError}
-          action={<Button className="operation-button" onClick={settings.reload} disabled={!entered || settings.saving}>Reload settings</Button>} />}
-        {settings.document?.restartRequired && <Alert type="success" title={settings.saved ? 'Settings saved. Restart CyberFish to apply them.' : 'Saved changes are waiting for a restart.'} />}
-        {sections.map((section) => (
-          <section key={section.id} aria-labelledby={`settings-group-${section.id}`} className="flex flex-col gap-5">
-            <h3 id={`settings-group-${section.id}`} className="m-0 text-base font-semibold">{section.title}</h3>
-            {section.fields.map((field) => (
-              <SettingsField key={field.key} field={field} value={settings.draft[field.key] ?? field.value}
-                cleared={settings.cleared.includes(field.key)} disabled={(isOpen && !entered) || settings.saving || restarting}
-                onChange={(value) => settings.change(field.key, value)} onClear={(clear) => settings.clearSecret(field.key, clear)} />
-            ))}
+      <SettingsLayout sections={[
+        ...sections.map(({ id, title }) => ({ id, title: id === 'shortcuts' ? 'Shortcuts' : title })),
+        { id: 'animations', title: 'Animations' },
+      ]}>
+        <Form layout="vertical" colon={false} requiredMark={false}
+          onFinish={() => void settings.save()} className="settings-form flex flex-col gap-5 text-sm">
+          <p className="m-0" style={{ color: token.colorTextSecondary }}>Changes apply after restarting CyberFish.</p>
+          {((isOpen && !entered) || settings.loading) && <Spin aria-label="Loading settings" />}
+          {(settings.error || restartError) && <Alert type="error" title={settings.error || restartError}
+            action={<Button className="operation-button" onClick={settings.reload} disabled={!entered || settings.saving}>Reload settings</Button>} />}
+          {settings.document?.restartRequired && <Alert type="success" title={settings.saved ? 'Settings saved. Restart CyberFish to apply them.' : 'Saved changes are waiting for a restart.'} />}
+          {sections.map((section) => (
+            <section key={section.id} id={`settings-section-${section.id}`}
+              aria-labelledby={`settings-group-${section.id}`} className="flex flex-col gap-5">
+              <h3 id={`settings-group-${section.id}`} className="m-0 text-base font-semibold">{section.title}</h3>
+              <div className="flex flex-col gap-5">
+                {section.fields.map((field) => (
+                  <SettingsField key={field.key} field={{ ...field, ...fieldPresentation[field.key] }} value={settings.draft[field.key] ?? field.value}
+                    cleared={settings.cleared.includes(field.key)} disabled={(isOpen && !entered) || settings.saving || restarting}
+                    onChange={(value) => settings.change(field.key, value)} onClear={(clear) => settings.clearSecret(field.key, clear)} />
+                ))}
+              </div>
+            </section>
+          ))}
+          <section id="settings-section-animations" aria-label="Companion animation updates" className="border-t pt-5"
+            style={{ borderColor: token.colorBorderSecondary }}>
+            <PetSyncPanel compact />
           </section>
-        ))}
-        <section aria-label="Companion animation updates" className="border-t pt-5"
-          style={{ borderColor: token.colorBorderSecondary }}>
-          <PetSyncPanel compact />
-        </section>
-      </Form>
+        </Form>
+      </SettingsLayout>
     </AnimatedModal>
   );
 };

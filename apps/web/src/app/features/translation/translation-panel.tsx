@@ -2,6 +2,7 @@ import { Alert, Button, Spin } from 'antd';
 import { useCallback, useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { useSetState } from 'react-use';
 import { TextComposer } from '../../components/text-composer';
+import { ResultLoading } from '../../components/loading-indicator';
 import { AnimatedList } from '../../components/animation/animated-list';
 import { readTranslationHistory, searchTranslation, type TranslationEntry } from './translation-api';
 import { TranslationResult } from './translation-result';
@@ -149,7 +150,7 @@ export const TranslationPanel = ({ ref }: TranslationPanelProps) => {
           action={<Button type="default" className="operation-button" onClick={() => void search(state.lookupQuery, state.translateAsWritten)}>Retry search</Button>} />}
         <div ref={resultRegion} role="region" aria-label="Lookup result" tabIndex={-1}
           aria-live="polite" aria-busy={state.searching} className="flex flex-col gap-2.5 outline-none empty:hidden">
-          {state.searching && <Spin aria-label="Searching" />}
+          {state.searching && <ResultLoading label="Searching translations" />}
           {state.entry && <TranslationResult entry={state.entry}
             onCorrection={(query) => void search(query)}
             onTranslateAsWritten={() => void search(state.entry?.query, true)} />}

@@ -5,11 +5,12 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './app/app';
 import { useThemeStore } from './app/theme-store';
 import { getBrandTheme } from './brand-theme';
+import { LoadingIndicator } from './app/components/loading-indicator';
 
 function ThemedApp() {
   const mode = useThemeStore((state) => state.mode);
   return (
-    <ConfigProvider theme={getBrandTheme(mode)}>
+    <ConfigProvider theme={getBrandTheme(mode)} spin={{ indicator: <LoadingIndicator /> }}>
       <BrowserRouter><App /></BrowserRouter>
     </ConfigProvider>
   );

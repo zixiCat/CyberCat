@@ -201,6 +201,11 @@ and transparency, and activates the complete library without restarting CyberFis
 New actions join the automatic animation pools; current activity, sleep state,
 position, and pinning remain intact.
 
+Choose **View library** in Settings or the Animation sync window to see the current
+animation and category totals. Search by name, filter categories with their counts,
+and select an animation for a local play/pause preview. Arrow keys, Home, and End
+move through the animation list. Counts and previews follow the active synced catalog.
+
 The bundled collection remains the offline fallback. Failed downloads keep the
 previous library active. Verified media, source revision records, and attribution
 are cached under the workspace's `tmp/pet-assets/bigfish` directory. Only a requested
@@ -232,8 +237,10 @@ Run speech and playback regression checks with `npm run test:speech`.
 The selection assistant starts with the service on Windows, listens for a global shortcut, reads the current selection, sends it through the OpenAI Responses API using `gpt-6.1-terra`, shows the streamed result in the web UI, and appends each output to a local Markdown log.
 
 Assistant and Translation request `reasoning.effort: none`. If a configured model
-rejects that value, CyberFish uses its lowest accepted effort and remembers it
-until the service restarts. GPT-Live readout has no delegated reasoning backend.
+rejects that value, CyberFish tries only `minimal` or `low` and remembers the
+accepted effort until the service restarts. It never escalates to `medium` or higher,
+and never omits the setting on a reasoning model to accept its default. Models that
+require higher effort report an error instead. GPT-Live readout has no delegated reasoning backend.
 Explicitly selected Realtime models use `minimal`, their lowest supported effort.
 No extra configuration is needed.
 
