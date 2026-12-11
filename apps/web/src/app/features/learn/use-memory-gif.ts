@@ -28,7 +28,7 @@ export function useMemoryGif(entryId: string) {
         const access = await response.json();
         if (controller.signal.aborted || current !== version.current) return;
         if (!access.available) { publish({ phase: 'error', message: access.message || 'The image model is not ready. Check Settings.' }); return; }
-        if (typeof access.writeToken !== 'string') throw new Error('Reload Language Learning to reconnect to memory GIFs.');
+        if (typeof access.writeToken !== 'string') throw new Error('Reload Learning to reconnect to memory GIFs.');
         source = new SSE(`${apiBaseUrl}/learn/images/run`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CyberFish-Learning-Token': access.writeToken },
           payload: JSON.stringify({ entryId, retry: attempt > 0 }),

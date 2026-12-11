@@ -38,7 +38,7 @@ test('tool aliases and multiple search terms find the right destination', () => 
   for (const query of ['language learning', 'learn', 'assistant', 'translation']) {
     const learning = buildQuickAccessResults(query, commands).filter(result => result.action.kind === 'navigate' && result.action.anchor === 'learn');
     assert.equal(learning.length, 1);
-    assert.equal(learning[0].title, 'Language Learning');
+    assert.equal(learning[0].title, 'Learning');
     assert.deepEqual(learning[0].action, { kind: 'navigate', anchor: 'learn' });
   }
   const tools = buildQuickAccessResults('dictionary', commands).filter(result => result.group === 'Tools');

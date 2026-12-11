@@ -21,11 +21,11 @@ const settingsSections = [
 ] as const;
 
 const fieldPresentation: Record<string, { label: string; description: string }> = {
-  OPENAI_API_KEY: { label: 'API key', description: 'Shared by Language Learning and speech unless a connection override is configured.' },
-  SELECTION_ASSISTANT_MODEL: { label: 'Text model', description: 'The OpenAI model used for Language Learning.' },
+  OPENAI_API_KEY: { label: 'API key', description: 'Shared by Learning and speech unless a connection override is configured.' },
+  SELECTION_ASSISTANT_MODEL: { label: 'Text model', description: 'The OpenAI model used for Learning.' },
   SELECTION_SPEAKER_MODEL: { label: 'Speech model', description: 'The OpenAI model used to generate spoken audio.' },
   SELECTION_SPEAKER_VOICE: { label: 'Voice', description: 'The voice used when reading text aloud.' },
-  SELECTION_ASSISTANT_SHORTCUT: { label: 'Language Learning selection shortcut', description: 'Opens a learning result for text selected in another app.' },
+  SELECTION_ASSISTANT_SHORTCUT: { label: 'Learning selection shortcut', description: 'Opens a learning result for text selected in another app.' },
   SELECTION_SPEAKER_SHORTCUT: { label: 'Read aloud shortcut', description: 'Reads text selected in another app.' },
   CYBERFISH_PALETTE_SHORTCUT: { label: 'Quick search shortcut', description: 'Opens Quick search from any app. Ctrl+K always works inside CyberFish.' },
 };

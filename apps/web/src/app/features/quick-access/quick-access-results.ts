@@ -21,7 +21,7 @@ export interface QuickAccessResult {
 }
 
 const tools = [
-  { anchor: 'learn', title: 'Language Learning', description: 'Understand words, remember meanings, and improve sentences', icon: 'assistant', keywords: 'learn assistant selection translation translate dictionary meaning lookup language ask explain writing rewrite help memory' },
+  { anchor: 'learn', title: 'Learning', description: 'Understand words, remember meanings, and improve sentences', icon: 'assistant', keywords: 'learn assistant selection translation translate dictionary meaning lookup language ask explain writing rewrite help memory' },
   { anchor: 'command-library', title: 'Command Library', description: 'Browse your saved commands', icon: 'library', keywords: 'run bash scripts' },
   { anchor: 'command-output', title: 'Command output', description: 'Show output inside Command Library', icon: 'log', keywords: 'execution terminal console logs' },
   { anchor: 'keyboard-shortcuts', title: 'Keyboard shortcuts', description: 'Browse app controls and configured global shortcuts · F1', icon: 'keyboard', keywords: 'keyboard hotkeys keybindings shortcuts reference help F1' },
@@ -51,7 +51,7 @@ export const buildQuickAccessResults = (query: string, commands: CommandDefiniti
     icon: 'command', action: { kind: 'command', command }, disabled: isRunning,
   })));
   results.push(
-    { id: 'learn-text', group: 'Actions', title: 'Language Learning for this text', description: 'Explore a word or improve a sentence', icon: 'assistant', action: { kind: 'learn', text } },
+    { id: 'learn-text', group: 'Actions', title: 'Learning for this text', description: 'Explore a word or improve a sentence', icon: 'assistant', action: { kind: 'learn', text } },
   );
   return results;
 };

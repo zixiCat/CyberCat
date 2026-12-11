@@ -33,11 +33,39 @@ test('word and sentence results have one English-first contract, real correction
 
 test('GIF defaults use only documented low-effort image fields and validated animation choices', () => {
   const settings = readLearningImageOptions({});
-  assert.deepEqual(settings, { enabled: true, model: 'gpt-image-2.6-flare', size: 'auto', quality: 'low', complexity: 'low', frame_count: 6, frame_duration_ms: 250 });
+  assert.deepEqual(settings, { enabled: true, model: 'gpt-image-2.6-sunburst', size: 'auto', quality: 'low', complexity: 'low', frame_count: 6, frame_duration_ms: 250 });
   assert.equal(settings.reasoning, undefined);
   for (const invalid of [{ LEARN_IMAGE_SIZE: '256x256' }, { LEARN_IMAGE_COMPLEXITY: 'none' }, { LEARN_IMAGE_FRAMES: '100' }]) {
     assert.throws(() => readLearningImageOptions(invalid));
   }
+});
+
+test('switching Flare to Sunburst keeps other choices and separates both persisted animation caches', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'cyberfish-learning-model-'));
+  const selected = { LEARN_IMAGE_MODEL: 'gpt-image-2.6-flare', LEARN_IMAGE_SIZE: '1024x1024',
+    LEARN_IMAGE_QUALITY: 'medium', LEARN_IMAGE_COMPLEXITY: 'low', LEARN_IMAGE_FRAMES: '4', LEARN_IMAGE_FRAME_MS: '500' };
+  const flare = readLearningImageOptions(selected);
+  const sunburst = readLearningImageOptions({ ...selected, LEARN_IMAGE_MODEL: 'gpt-image-2.6-sunburst' });
+  assert.deepEqual(sunburst, { ...flare, model: 'gpt-image-2.6-sunburst' });
+  const models = [];
+  const jobs = createLearningImageJobs(root, async options => { models.push(options.model); return gif(); });
+  try {
+    const old = jobs.start(flare, word(), 'fixture'); await old.completion;
+    const next = jobs.start(sunburst, word(), 'fixture'); await next.completion;
+    assert.equal(next.state.phase, 'complete');
+    assert.notEqual(next.state.key, old.state.key);
+    assert.deepEqual(models, ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst']);
+    assert.ok(await jobs.read(old.state.key, false), 'old Flare image remains readable');
+    assert.equal(jobs.start(flare, word(), 'fixture'), old);
+    assert.equal(jobs.start(sunburst, word(), 'fixture'), next);
+    const restarted = createLearningImageJobs(root, async () => { throw new Error('Both models should already be cached'); });
+    try {
+      for (const options of [flare, sunburst]) {
+        const cached = restarted.start(options, word(), 'fixture'); await cached.completion;
+        assert.equal(cached.state.phase, 'complete');
+      }
+    } finally { await restarted.close(); }
+  } finally { await jobs.close(); await rm(root, { recursive: true, force: true }); }
 });
 
 test('GIF validation rejects still, duplicated-frame and truncated media and extracts a genuine first-frame preview', () => {

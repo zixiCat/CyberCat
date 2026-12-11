@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { readSelectionAssistantConfig } from '../automation/selection-assistant/config';
 import { closeSseStream, openSseStream, writeSseEvent } from '../services/commands/sse';
 import { isLocalRequest } from '../services/local-request';
-import { readLearningImageOptions } from '../services/learning/image-options';
+import { imageDefaults, readLearningImageOptions } from '../services/learning/image-options';
 import { parseLearningResult } from '../services/learning/learning-result';
 import { checkImageAccess, generateMemoryGif } from '../services/learning/image-provider';
 import { createLearningImageJobs } from '../services/learning/image-jobs';
@@ -31,7 +31,7 @@ export default async function (fastify: FastifyInstance) {
   }, async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     if (request.query.retry) access = undefined;
-    if (!options) return { available: false, message: settingsError, model: process.env.LEARN_IMAGE_MODEL || 'gpt-image-2.6-flare', writeToken: token };
+    if (!options) return { available: false, message: settingsError, model: process.env.LEARN_IMAGE_MODEL || imageDefaults.LEARN_IMAGE_MODEL, writeToken: token };
     access ??= checkImageAccess(config, options);
     return { ...await access, model: options.model, writeToken: token };
   });

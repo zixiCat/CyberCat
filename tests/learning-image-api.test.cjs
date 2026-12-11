@@ -20,7 +20,7 @@ test('the real Images client uses supported fields, verifies model access, and n
     response.setHeader('Content-Type', 'application/json');
     response.statusCode = failure || 200;
     response.end(JSON.stringify(failure ? { error: { message: 'No entitlement', type: 'access_error' } }
-      : request.method === 'GET' ? { id: 'gpt-image-2.6-flare', object: 'model' }
+      : request.method === 'GET' ? { id: request.url.split('/').at(-1), object: 'model' }
       : { data: [{ b64_json: gif().toString('base64') }] }));
   });
   await new Promise(resolve => provider.listen(0, '127.0.0.1', resolve));
@@ -28,14 +28,19 @@ test('the real Images client uses supported fields, verifies model access, and n
   const options = readLearningImageOptions({});
   try {
     assert.equal((await checkImageAccess(config, options)).available, true);
+    assert.equal(requests.at(-1).path, '/v1/models/gpt-image-2.6-sunburst');
     assert.deepEqual(await generateMemoryGif(config, options, word(), new AbortController().signal), gif());
     const sent = requests.at(-1).body;
-    assert.equal(sent.model, 'gpt-image-2.6-flare');
+    assert.equal(sent.model, 'gpt-image-2.6-sunburst');
     assert.equal(sent.complexity, 'low'); assert.equal(sent.quality, 'low');
     assert.equal(sent.n, 1); assert.equal(sent.output_format, 'gif');
     assert.equal(sent.frame_count, 6); assert.equal(sent.frame_duration_ms, 250);
     for (const forbidden of ['reasoning', 'reasoning_effort', 'stream', 'partial_images', 'output_compression']) assert.equal(sent[forbidden], undefined);
     assert.match(sent.prompt, /reinforce/); assert.match(sent.prompt, /real subject motion/);
+    const selected = { ...options, model: 'gpt-image-2.6-flare', quality: 'medium', size: '1024x1024', frame_count: 4, frame_duration_ms: 500 };
+    await generateMemoryGif(config, selected, word(), new AbortController().signal);
+    await generateMemoryGif(config, { ...selected, model: 'gpt-image-2.6-sunburst' }, word(), new AbortController().signal);
+    assert.deepEqual(requests.at(-1).body, { ...requests.at(-2).body, model: 'gpt-image-2.6-sunburst' });
     failure = 403;
     const before = requests.length;
     await assert.rejects(generateMemoryGif(config, options, word(), new AbortController().signal));
@@ -54,7 +59,7 @@ test('the app route checks local ownership/current entry and streams one cached 
   const provider = createServer(async (request, response) => {
     for await (const _chunk of request) { /* Drain request. */ }
     response.setHeader('Content-Type', 'application/json');
-    if (request.method === 'GET') response.end(JSON.stringify({ id: 'gpt-image-2.6-flare', object: 'model' }));
+    if (request.method === 'GET') response.end(JSON.stringify({ id: request.url.split('/').at(-1), object: 'model' }));
     else { calls++; response.end(JSON.stringify({ data: [{ b64_json: bytes.toString('base64') }] })); }
   });
   await new Promise(resolve => provider.listen(0, '127.0.0.1', resolve));
@@ -72,6 +77,7 @@ test('the app route checks local ownership/current entry and streams one cached 
     assert.equal((await request({ url: '/learn/images/capabilities', remoteAddress: '192.0.2.10' })).statusCode, 403);
     const capability = (await request({ url: '/learn/images/capabilities' })).json();
     assert.equal(capability.available, true);
+    assert.equal(capability.model, 'gpt-image-2.6-sunburst');
     const run = (entryId, token = capability.writeToken) => request({ method: 'POST', url: '/learn/images/run', headers: { host: 'localhost', 'x-cyberfish-learning-token': token }, payload: { entryId } });
     assert.equal((await run(entry.id, 'invalid')).statusCode, 403);
     assert.equal((await run('stale-result')).statusCode, 409);

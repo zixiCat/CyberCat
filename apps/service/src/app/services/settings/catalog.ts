@@ -29,7 +29,7 @@ export const settingsCatalog = [
     description: key === 'LEARN_IMAGE_COMPLEXITY' ? 'Low is the least image planning effort supported. Quality is a separate control.'
       : key === 'LEARN_IMAGE_FRAME_MS' ? '250 ms = 4 fps. One short loop per word; text appears first.'
       : key === 'LEARN_IMAGE_SIZE' ? 'Auto lets the API fit its GIF limits; prompts request a compact square scene.'
-      : key === 'LEARN_IMAGE_MODEL' ? 'Uses the existing Assistant API connection. Model and GIF preview access are required.' : '',
+      : key === 'LEARN_IMAGE_MODEL' ? 'Sunburst is the default for detailed visual work. Uses the existing Assistant connection; model and GIF preview access are required.' : '',
     options: values.map(value => ({ label: value, value })),
   })),
 ] as const;

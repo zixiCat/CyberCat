@@ -1,4 +1,4 @@
-import { useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { Button, Input, theme } from 'antd';
 import type { InputRef } from 'antd';
 import { Search } from 'lucide-react';
@@ -31,11 +31,8 @@ export const CommandListPanel = ({
   outputControl,
 }: CommandListPanelProps) => {
   const { token } = theme.useToken();
-  const inputRef = useRef<InputRef>(null);
-
   const setInputRef = useCallback(
     (node: InputRef | null) => {
-      inputRef.current = node;
       filterInputRef(node?.input ?? null);
     },
     [filterInputRef]
@@ -43,49 +40,36 @@ export const CommandListPanel = ({
 
   return (
     <section className="panel command-list-panel" aria-label="Command Library">
-      <div className="command-filter flex items-center gap-2.5">
+      <div className="command-filter flex flex-wrap items-start gap-2.5">
         <Input
-          className="min-w-0 flex-1"
-          classNames={{ root: 'h-8! px-0! py-0!' }}
+          className="min-w-0 flex-[1_1_160px]"
+          classNames={{ root: 'h-8! px-0! py-0!', prefix: 'me-2.5!' }}
           ref={setInputRef}
           prefix={<Search aria-hidden="true" />}
           placeholder="Filter commands"
           aria-label="Filter commands"
           aria-keyshortcuts="Alt+I"
           value={filter}
-          suffix={filter ? (
-            <Button
-              type="default"
-              aria-label="Clear command filter"
-              className="operation-button"
-              data-shortcut="clear"
-              aria-keyshortcuts="Alt+Backspace"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                onFilterChange('');
-                inputRef.current?.focus();
-              }}
-            >
-              Clear filter
-            </Button>
-          ) : null}
           size="middle"
           variant="borderless"
           onChange={(event) => onFilterChange(event.target.value)}
         />
-        {outputControl}
-        <Button
-          type="default"
-          size="middle"
-          loading={isRunning}
-          disabled={!selectedCommandName || isRunning}
-          onClick={() => onRun()}
-          className="operation-button"
-          data-shortcut="primary"
-          aria-keyshortcuts="Alt+Enter"
-        >
-          {isRunning ? 'Running…' : 'Run command'}
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center gap-2.5">
+          {outputControl}
+          <Button
+            type="default"
+            size="middle"
+            loading={isRunning}
+            aria-label={isRunning ? 'Running command' : 'Run command'}
+            disabled={!selectedCommandName || isRunning}
+            onClick={() => onRun()}
+            className="operation-button"
+            data-shortcut="primary"
+            aria-keyshortcuts="Alt+Enter"
+          >
+            {isRunning ? 'Running…' : 'Run'}
+          </Button>
+        </div>
       </div>
 
       <div className="command-list-scroll">

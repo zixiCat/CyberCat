@@ -39,7 +39,7 @@ export const TextComposer = ({
           allowClear={false}
           variant="borderless"
           classNames={toolbar
-            ? { textarea: `px-0! py-[5px]! ${inputPrefix ? 'pl-5!' : ''}` }
+            ? { textarea: `px-0! py-[5px]! ${inputPrefix ? 'pl-[26px]!' : ''}` }
             : { root: 'rounded-none!', textarea: 'px-5! py-2.5!' }}
           aria-describedby={helpId}
           aria-keyshortcuts="Alt+I"

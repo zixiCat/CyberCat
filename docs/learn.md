@@ -1,6 +1,6 @@
-# Language Learning
+# Learning
 
-Language Learning replaces the separate Assistant and Translation surfaces with one input and
+Learning replaces the separate Assistant and Translation surfaces with one input and
 one result. Words get IPA, copy/audio controls and memory clues. Sentences get
 correction and alternative wording in the same layout. Correct words do not need
 corrections; the English dictionaries additionally protect recognized words from
@@ -22,7 +22,7 @@ result exists, using the existing Assistant API connection. Default settings:
 
 | Setting | Default | Editable choices |
 | --- | --- | --- |
-| Model | `gpt-image-2.6-flare` | Flare or `gpt-image-2.6-sunburst` |
+| Model | `gpt-image-2.6-sunburst` | `gpt-image-2.6-sunburst` or `gpt-image-2.6-flare` |
 | Frame size | `auto` | API automatic sizing or `1024x1024` |
 | Quality | `low` | low, medium, high |
 | Planning complexity | `low` | low, medium, high |
@@ -34,6 +34,15 @@ The prompt requests one compact square scene illustrating the specific word and
 meaning, actual subject motion and a stationary camera. Automatic sizing avoids
 assuming unsupported 256/512-pixel GIF limits. The API must accept the selected
 frame count and size together within its model-specific GIF pixel budget.
+
+Sunburst is the default for detailed visual work, as requested. Explicit saved
+model choices remain respected; changing the default does not migrate other
+computers' preferences. To switch an existing installation, choose
+`gpt-image-2.6-sunburst` in Settings → Learning images and save, then restart the
+app. This changes only the model; rendering quality, planning complexity, size,
+and animation timing keep their selected values. Existing Flare GIFs remain
+readable at their original URLs, while Sunburst requests use a different cache
+identity and never reuse a Flare animation as a Sunburst result.
 
 These settings are documented in the [image generation guide](https://developers.openai.com/api/docs/guides/image-generation)
 and [Images API reference](https://developers.openai.com/api/reference/resources/images/methods/generate),

@@ -30,7 +30,7 @@ const navigationItems = [
     ),
   },
   {
-    key: 'learn', href: '#learn', title: <span className="navigation-label">Language Learning</span>,
+    key: 'learn', href: '#learn', title: <span className="navigation-label">Learning</span>,
   },
 ];
 

@@ -1,7 +1,7 @@
 // Reviewed against the Images API on 2026-12-11. No text-model reasoning fields.
 export const imageChoices = {
   LEARN_IMAGE_ENABLED: ['on', 'off'],
-  LEARN_IMAGE_MODEL: ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'],
+  LEARN_IMAGE_MODEL: ['gpt-image-2.6-sunburst', 'gpt-image-2.6-flare'],
   LEARN_IMAGE_SIZE: ['auto', '1024x1024'],
   LEARN_IMAGE_QUALITY: ['low', 'medium', 'high'],
   LEARN_IMAGE_COMPLEXITY: ['low', 'medium', 'high'],
@@ -9,7 +9,7 @@ export const imageChoices = {
   LEARN_IMAGE_FRAME_MS: ['200', '250', '500'],
 } as const;
 export const imageDefaults = {
-  LEARN_IMAGE_ENABLED: 'on', LEARN_IMAGE_MODEL: 'gpt-image-2.6-flare',
+  LEARN_IMAGE_ENABLED: 'on', LEARN_IMAGE_MODEL: 'gpt-image-2.6-sunburst',
   LEARN_IMAGE_SIZE: 'auto', LEARN_IMAGE_QUALITY: 'low', LEARN_IMAGE_COMPLEXITY: 'low',
   LEARN_IMAGE_FRAMES: '6', LEARN_IMAGE_FRAME_MS: '250',
 };

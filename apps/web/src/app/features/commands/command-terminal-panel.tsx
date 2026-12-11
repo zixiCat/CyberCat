@@ -86,6 +86,7 @@ export const CommandTerminalPanel = ({ terminalLines, open, isRunning, onOpenCha
       >
         <Button
           className="operation-button"
+          aria-label="View command output"
           aria-expanded={open}
           aria-controls="command-output-log"
           aria-keyshortcuts="Alt+O"
@@ -95,7 +96,7 @@ export const CommandTerminalPanel = ({ terminalLines, open, isRunning, onOpenCha
             if (!popoverRef.current?.popupElement?.contains(event.relatedTarget)) onOpenChange(false);
           }}
         >
-          View output
+          View
         </Button>
       </Popover>
     </span>
