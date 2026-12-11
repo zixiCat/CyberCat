@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { motion } from 'motion/react';
 import { useSetState } from 'react-use';
 import { PET_POSTER, type PetClip } from './pet-clips';
 import { waitForPetVideoFrame } from './pet-video-frame';
@@ -69,7 +70,6 @@ export const PetVideo = ({ request, paused, reducedMotion, facing, onEnded, onSt
       if (pausedRef.current) { video.pause(); return; }
       frontRef.current = index;
       setState({ front: index, failed: false });
-      videos.current.forEach((element, slot) => { if (slot !== index) element?.pause(); });
       if (startedSerial.current !== playback.serial) {
         startedSerial.current = playback.serial;
         onStarted(playback, video.duration);
@@ -123,11 +123,16 @@ export const PetVideo = ({ request, paused, reducedMotion, facing, onEnded, onSt
       {[0, 1].map((index) => {
         const playback = slots[index];
         return playback && (
-          <video key={index} ref={videoRefs[index]}
+          <motion.video key={index} ref={videoRefs[index]}
             className="pet-video" src={playback.clip.src} muted playsInline preload="auto"
-            style={{ transform: `scaleX(${!playback.clip.noMirror && facing === 'right' ? -1 : 1})`,
-              opacity: front === index && !reducedMotion ? 1 : 0 }}
+            style={{ scaleX: !playback.clip.noMirror && facing === 'right' ? -1 : 1 }}
             loop={playback.loop} disablePictureInPicture
+            initial={false} animate={{ opacity: front === index && !reducedMotion ? 1 : 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeInOut' }}
+            onAnimationComplete={() => {
+              if (frontRef.current !== index && playback.serial !== current.current.serial
+                && slotsRef.current[index]?.serial === playback.serial) videos.current[index]?.pause();
+            }}
             onCanPlay={() => { if (!reducedMotion) void promote(index, playback); }}
             onEnded={() => { if (frontRef.current === index && playback.serial === current.current.serial) onEnded(playback.serial); }}
             onError={() => { if (playback.serial === current.current.serial) setState({ failed: true }); }} />
