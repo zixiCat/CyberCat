@@ -11,17 +11,21 @@ import { PetSyncPanel } from '../pet/pet-sync-panel';
 const settingsSections = [
   { id: 'openai', title: 'OpenAI', keys: ['OPENAI_API_KEY', 'SELECTION_ASSISTANT_MODEL'] },
   { id: 'speech', title: 'Speech', keys: ['SELECTION_SPEAKER_MODEL', 'SELECTION_SPEAKER_VOICE'] },
+  { id: 'learning-images', title: 'Learning images', keys: [
+    'LEARN_IMAGE_ENABLED', 'LEARN_IMAGE_MODEL', 'LEARN_IMAGE_SIZE', 'LEARN_IMAGE_QUALITY',
+    'LEARN_IMAGE_COMPLEXITY', 'LEARN_IMAGE_FRAMES', 'LEARN_IMAGE_FRAME_MS',
+  ] },
   { id: 'shortcuts', title: 'Keyboard shortcuts', keys: [
     'SELECTION_ASSISTANT_SHORTCUT', 'SELECTION_SPEAKER_SHORTCUT', 'CYBERFISH_PALETTE_SHORTCUT',
   ] },
 ] as const;
 
 const fieldPresentation: Record<string, { label: string; description: string }> = {
-  OPENAI_API_KEY: { label: 'API key', description: 'Shared by Assistant, Translation, and speech.' },
-  SELECTION_ASSISTANT_MODEL: { label: 'Text model', description: 'The OpenAI model used for Assistant and Translation.' },
+  OPENAI_API_KEY: { label: 'API key', description: 'Shared by Language Learning and speech unless a connection override is configured.' },
+  SELECTION_ASSISTANT_MODEL: { label: 'Text model', description: 'The OpenAI model used for Language Learning.' },
   SELECTION_SPEAKER_MODEL: { label: 'Speech model', description: 'The OpenAI model used to generate spoken audio.' },
   SELECTION_SPEAKER_VOICE: { label: 'Voice', description: 'The voice used when reading text aloud.' },
-  SELECTION_ASSISTANT_SHORTCUT: { label: 'Ask assistant shortcut', description: 'Runs Assistant on text selected in another app.' },
+  SELECTION_ASSISTANT_SHORTCUT: { label: 'Language Learning selection shortcut', description: 'Opens a learning result for text selected in another app.' },
   SELECTION_SPEAKER_SHORTCUT: { label: 'Read aloud shortcut', description: 'Reads text selected in another app.' },
   CYBERFISH_PALETTE_SHORTCUT: { label: 'Quick search shortcut', description: 'Opens Quick search from any app. Ctrl+K always works inside CyberFish.' },
 };

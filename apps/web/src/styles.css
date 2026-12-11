@@ -115,7 +115,8 @@
     font-size: 14px;
   }
 
-  .command-filter {
+  .command-filter,
+  .text-composer-toolbar {
     padding: 10px 20px;
     border-bottom: 1px solid var(--app-border);
   }

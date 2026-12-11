@@ -11,6 +11,7 @@ const responseSchema = Type.Object({
   fields: Type.Array(Type.Object({
     key: Type.String(), label: Type.String(), group: Type.String(), secret: Type.Boolean(),
     value: Type.String(), configured: Type.Boolean(), placeholder: Type.String(), description: Type.String(),
+    options: Type.Optional(Type.Array(Type.Object({ label: Type.String(), value: Type.String() }))),
   }, { additionalProperties: false })),
 }, { additionalProperties: false });
 

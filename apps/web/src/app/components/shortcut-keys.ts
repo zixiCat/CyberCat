@@ -12,8 +12,10 @@ interface ShortcutKey {
 export type AppShortcut = 'pet-sync' | 'settings' | 'reference' | 'hints' | 'primary' | 'clear' | 'input' | 'output' | 'theme';
 
 export const resolveShortcutSection = (focusedId: string | undefined, focusVisible: boolean, activeId: string | undefined, hashId: string) => {
-  const sections = ['command-library', 'selection-assistant', 'translation'];
-  return [focusVisible ? focusedId : undefined, activeId, hashId].find((id) => id && sections.includes(id)) ?? 'command-library';
+  const sections = ['command-library', 'learn'];
+  return [focusVisible ? focusedId : undefined, activeId, hashId]
+    .map(id => id && ['selection-assistant', 'translation'].includes(id) ? 'learn' : id)
+    .find((id) => id && sections.includes(id)) ?? 'command-library';
 };
 
 export const getAppShortcut = (event: ShortcutKey, includeRepeats = false): AppShortcut | undefined => {

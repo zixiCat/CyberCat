@@ -4,6 +4,7 @@ import { parseEnv } from 'node:util';
 import { legacySettings, settingsCatalog, type SettingKey } from './catalog';
 import { updateEnvDocument } from './env-document';
 import { parseHotkey } from '../../automation/selection-shortcuts/hotkey';
+import { imageChoices } from '../learning/image-options';
 
 const failure = (statusCode: number, message: string) => Object.assign(new Error(message), { statusCode });
 const revisionOf = (source: string) => createHash('sha256').update(source).digest('hex');
@@ -12,6 +13,9 @@ const validateUpdates = (updates: Record<string, string>) => {
   for (const [key, value] of Object.entries(updates)) {
     if (!settingsCatalog.some((field) => field.key === key)) throw failure(400, 'Unknown setting.');
     if (/[\r\n\0]/.test(value) || value.length > 4096) throw failure(400, 'Settings must be single-line values of at most 4096 characters.');
+    if (key in imageChoices && value && !(imageChoices[key as keyof typeof imageChoices] as readonly string[]).includes(value)) {
+      throw failure(400, 'Choose a supported learning image setting.');
+    }
     if (key.endsWith('BASE_URL') && value) {
       let url: URL;
       try { url = new URL(value); } catch { throw failure(400, 'Enter a valid base URL.'); }

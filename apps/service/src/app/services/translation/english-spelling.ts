@@ -11,6 +11,9 @@ const loadDictionaries = () => dictionaries ??= Promise.all([
   dic: Buffer.from(dictionary.dic),
 })));
 
+export const isKnownEnglishWord = async (query: string) => /^[a-z]+(?:['-][a-z]+)*$/i.test(query)
+  && (await loadDictionaries()).some(checker => checker.correct(query));
+
 export const checkEnglishSpelling = async (query: string): Promise<Extract<TranslationResult, { kind: 'unrecognized' }> | null> => {
   const word = query.replaceAll('’', "'");
   if (!/^[a-z]+(?:['-][a-z]+)*$/i.test(word)) {

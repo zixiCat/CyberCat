@@ -14,7 +14,8 @@ const commands = [
 
 test('empty input offers tools without a text submission or an accidental command run', () => {
   const results = buildQuickAccessResults(' \n ', commands);
-  assert.equal(results.length, 7);
+  assert.equal(results.length, 6);
+  assert.equal(results.filter(result => result.id === 'learn').length, 1);
   assert.ok(results.every(result => ['navigate', 'shortcuts', 'settings', 'pet-sync'].includes(result.action.kind)));
   assert.deepEqual(results.find(result => result.id === 'keyboard-shortcuts').action, { kind: 'shortcuts' });
 });
@@ -34,8 +35,14 @@ test('animation sync can be found by pet actions and expression terminology with
 });
 
 test('tool aliases and multiple search terms find the right destination', () => {
+  for (const query of ['language learning', 'learn', 'assistant', 'translation']) {
+    const learning = buildQuickAccessResults(query, commands).filter(result => result.action.kind === 'navigate' && result.action.anchor === 'learn');
+    assert.equal(learning.length, 1);
+    assert.equal(learning[0].title, 'Language Learning');
+    assert.deepEqual(learning[0].action, { kind: 'navigate', anchor: 'learn' });
+  }
   const tools = buildQuickAccessResults('dictionary', commands).filter(result => result.group === 'Tools');
-  assert.deepEqual(tools.map(result => result.action), [{ kind: 'navigate', anchor: 'translation' }]);
+  assert.deepEqual(tools.map(result => result.action), [{ kind: 'navigate', anchor: 'learn' }]);
   const output = buildQuickAccessResults('execution output', commands)[0];
   assert.equal(output.id, 'command-output');
   assert.deepEqual(output.action, { kind: 'navigate', anchor: 'command-output' });
@@ -55,11 +62,11 @@ test('command search matches names, paths, and folders independently of case and
   assert.equal(results[0].action.command, commands[0]);
 });
 
-test('arbitrary text offers both text actions and preserves the exact request', () => {
+test('arbitrary text offers one unified learning action and preserves the exact request', () => {
   const text = 'Explain this:\n  a + b = c';
   const results = buildQuickAccessResults(`  ${text}  `, commands);
   assert.deepEqual(results.map(result => result.action), [
-    { kind: 'assistant', text }, { kind: 'translation', text },
+    { kind: 'learn', text },
   ]);
 });
 

@@ -1,4 +1,4 @@
-import { Checkbox, Form, Input, theme } from 'antd';
+import { Checkbox, Form, Input, Select, theme } from 'antd';
 import { Eye, EyeOff } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import type { SettingsField as Field } from './settings-types';
@@ -35,7 +35,8 @@ export const SettingsField = ({ field, value, cleared, disabled, onChange, onCle
               iconRender={(visible) => visible
                 ? <EyeOff size={16} aria-label="Hide entered key" />
                 : <Eye size={16} aria-label="Show entered key" />} />
-          ) : <Input {...inputProps} placeholder={field.placeholder} />}
+          ) : field.options ? <Select id={id} aria-label={field.label} className="w-full" value={value || field.placeholder}
+            disabled={disabled} options={field.options} onChange={onChange} /> : <Input {...inputProps} placeholder={field.placeholder} />}
         </div>
         {field.secret && field.configured && (
           <Checkbox checked={cleared} disabled={disabled} aria-label={`Clear saved ${field.label}`}

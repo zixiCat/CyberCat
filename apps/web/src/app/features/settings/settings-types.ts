@@ -7,6 +7,7 @@ export interface SettingsField {
   configured: boolean;
   placeholder: string;
   description: string;
+  options?: { label: string; value: string }[];
 }
 
 export interface SettingsDocument {

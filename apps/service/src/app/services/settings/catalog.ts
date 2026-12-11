@@ -1,3 +1,5 @@
+import { imageChoices, imageDefaults } from '../learning/image-options';
+
 export const settingsCatalog = [
   { key: 'OPENAI_API_KEY', label: 'OpenAI API key', group: 'OpenAI', secret: true, placeholder: '', description: 'Shared by Assistant, Translation, and speech.' },
   { key: 'OPENAI_BASE_URL', label: 'OpenAI base URL', group: 'OpenAI', placeholder: 'https://api.openai.com/v1', description: '' },
@@ -17,6 +19,19 @@ export const settingsCatalog = [
   { key: 'CYBERFISH_BASH_PATH', label: 'Bash executable', group: 'Desktop and commands', placeholder: 'Automatically find Git Bash', description: 'Full path to bash.exe, if needed.' },
   { key: 'XGD_LLM_API_KEY', label: 'Command scripts API key', group: 'Command script settings', secret: true, placeholder: '', description: 'Used by command-library test scripts.' },
   { key: 'XGD_LLM_BASE_URL', label: 'Command scripts base URL', group: 'Command script settings', placeholder: '', description: '' },
+  ...Object.entries(imageChoices).map(([key, values]) => ({
+    key: key as keyof typeof imageChoices, label: ({
+      LEARN_IMAGE_ENABLED: 'Generate word GIFs', LEARN_IMAGE_MODEL: 'Image model', LEARN_IMAGE_SIZE: 'Frame size',
+      LEARN_IMAGE_QUALITY: 'Rendering quality', LEARN_IMAGE_COMPLEXITY: 'Planning complexity',
+      LEARN_IMAGE_FRAMES: 'Frames per loop', LEARN_IMAGE_FRAME_MS: 'Frame delay (ms)',
+    } as Record<string, string>)[key], group: 'Learning images',
+    placeholder: imageDefaults[key as keyof typeof imageDefaults],
+    description: key === 'LEARN_IMAGE_COMPLEXITY' ? 'Low is the least image planning effort supported. Quality is a separate control.'
+      : key === 'LEARN_IMAGE_FRAME_MS' ? '250 ms = 4 fps. One short loop per word; text appears first.'
+      : key === 'LEARN_IMAGE_SIZE' ? 'Auto lets the API fit its GIF limits; prompts request a compact square scene.'
+      : key === 'LEARN_IMAGE_MODEL' ? 'Uses the existing Assistant API connection. Model and GIF preview access are required.' : '',
+    options: values.map(value => ({ label: value, value })),
+  })),
 ] as const;
 
 export type SettingKey = (typeof settingsCatalog)[number]['key'];

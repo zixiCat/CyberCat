@@ -114,6 +114,8 @@ test('writes require the local write token and only accept known valid settings'
     { OPENAI_BASE_URL: 'javascript:bad' }, { OPENAI_BASE_URL: 'https://secret:credential@example.test' },
     { SELECTION_SPEAKER_MAX_INPUT_LENGTH: '0' }, { SELECTION_SPEAKER_MAX_INPUT_LENGTH: 'NaN' },
     { SELECTION_ASSISTANT_SHORTCUT: 'Ctrl+not-a-key' }, {},
+    { LEARN_IMAGE_MODEL: 'unreviewed-image-model' }, { LEARN_IMAGE_SIZE: '256x256' },
+    { LEARN_IMAGE_COMPLEXITY: 'none' }, { LEARN_IMAGE_FRAMES: '50' },
   ]) assert.equal((await f.save(document, updates)).statusCode, 400);
   assert.equal((await f.read()).OPENAI_API_KEY, 'sentinel-private-key');
 });

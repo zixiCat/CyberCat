@@ -57,9 +57,10 @@ test('partial and invalid hint numbers cannot activate a different control', () 
 });
 
 test('scrolled-off focused inputs and stale hashes cannot select a hidden command tool', () => {
-  assert.equal(resolveShortcutSection('command-library', false, 'translation', 'command-library'), 'translation');
-  assert.equal(resolveShortcutSection('selection-assistant', true, 'translation', 'command-library'), 'selection-assistant');
-  assert.equal(resolveShortcutSection(undefined, false, 'translation', 'command-library'), 'translation');
-  assert.equal(resolveShortcutSection(undefined, false, undefined, 'selection-assistant'), 'selection-assistant');
+  assert.equal(resolveShortcutSection('command-library', false, 'translation', 'command-library'), 'learn');
+  assert.equal(resolveShortcutSection('selection-assistant', true, 'translation', 'command-library'), 'learn');
+  assert.equal(resolveShortcutSection(undefined, false, 'translation', 'command-library'), 'learn');
+  assert.equal(resolveShortcutSection(undefined, false, undefined, 'selection-assistant'), 'learn');
+  assert.equal(resolveShortcutSection('learn', true, 'command-library', 'translation'), 'learn');
   assert.equal(resolveShortcutSection('invalid', true, 'invalid', 'invalid'), 'command-library');
 });

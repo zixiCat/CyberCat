@@ -6,8 +6,9 @@ import { Anchor, theme } from 'antd';
 import { AnimatedList } from '../../components/animation/animated-list';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 
-const WORKSPACE_ANCHORS = ['command-library', 'selection-assistant', 'translation'] as const;
-const getCurrentWorkspace = (href: string) => href || '#command-library';
+const WORKSPACE_ANCHORS = ['command-library', 'learn'] as const;
+const canonicalAnchor = (anchor: string) => ['selection-assistant', 'translation'].includes(anchor) ? 'learn' : anchor;
+const getCurrentWorkspace = (href: string) => href ? `#${canonicalAnchor(href.replace(/^#/, ''))}` : '#command-library';
 
 export interface WorkspaceNavigationHandle {
   navigateTo: (anchor: string) => void;
@@ -29,23 +30,7 @@ const navigationItems = [
     ),
   },
   {
-    key: 'selection-assistant',
-    href: '#selection-assistant',
-    title: (
-      <span className="navigation-label">
-        <span className="sr-only lg:not-sr-only">Selection Assistant</span>
-        <span className="lg:hidden" aria-hidden="true">Assistant</span>
-      </span>
-    ),
-  },
-  {
-    key: 'translation',
-    href: '#translation',
-    title: (
-      <span className="navigation-label">
-        Translation
-      </span>
-    ),
+    key: 'learn', href: '#learn', title: <span className="navigation-label">Language Learning</span>,
   },
 ];
 
@@ -65,7 +50,7 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
   const clickAnchor = useCallback(
     (anchor: string) => {
       const link = Array.from(anchorRef.current?.querySelectorAll('a') ?? []).find(
-        (element) => element.getAttribute('href') === `#${anchor}`
+        (element) => element.getAttribute('href') === `#${canonicalAnchor(anchor)}`
       );
 
       link?.click();
@@ -81,10 +66,19 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
     // Anchor does not forward native link accessibility attributes from items.
     WORKSPACE_ANCHORS.forEach((anchor, index) => {
       const link = anchorRef.current?.querySelector<HTMLAnchorElement>(`a[href="#${anchor}"]`);
-      link?.setAttribute('aria-keyshortcuts', `Alt+${index + 1}`);
+      link?.setAttribute('aria-keyshortcuts', index === 1 ? 'Alt+2 Alt+3' : 'Alt+1');
       link?.removeAttribute('title');
     });
   }, []);
+
+  useEffect(() => {
+    const legacy = () => {
+      const hash = window.location.hash.slice(1), next = canonicalAnchor(hash);
+      if (hash !== next) { window.history.replaceState(null, '', `#${next}`); clickAnchor(next); }
+    };
+    legacy(); window.addEventListener('hashchange', legacy);
+    return () => window.removeEventListener('hashchange', legacy);
+  }, [clickAnchor]);
 
   useEffect(() => {
     const moveWorkspaceTab = (event: KeyboardEvent) => {
@@ -108,7 +102,7 @@ export const WorkspaceNavigation = forwardRef<WorkspaceNavigationHandle, Workspa
       if (dialogOpen) return;
 
       if (directIndex !== -1) {
-        clickAnchor(WORKSPACE_ANCHORS[directIndex]);
+        clickAnchor(directIndex === 0 ? 'command-library' : 'learn');
         return;
       }
 

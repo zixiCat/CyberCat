@@ -9,6 +9,8 @@ import {
   readSelectionAssistantConfig,
 } from '../automation/selection-assistant';
 import { createSelectionAssistantRunner } from '../automation/selection-assistant/runner';
+import { learningInstructions, parseLearningResult } from '../services/learning/learning-result';
+import { isKnownEnglishWord } from '../services/translation/english-spelling';
 import {
   getGlobalSelectedText,
   matchesHotkey,
@@ -24,9 +26,15 @@ export default fp(async function selectionAssistantPlugin(fastify: FastifyInstan
     config,
     controller,
     readSelectedText: getGlobalSelectedText,
-    generate: (inputText, onDelta) => generateSelectionAssistantResponse(
-      config, buildSelectionAssistantPrompts(config.promptFilePath, inputText), onDelta
-    ),
+    generate: async (inputText, onDelta) => {
+      const prompts = buildSelectionAssistantPrompts(config.promptFilePath, inputText);
+      const output = await generateSelectionAssistantResponse(config, {
+        ...prompts, systemPrompt: `${prompts.systemPrompt}\n\n${learningInstructions}`,
+      }, onDelta);
+      const result = parseLearningResult(output, inputText);
+      if (result.kind === 'word' && result.correction && await isKnownEnglishWord(inputText)) result.correction = null;
+      return JSON.stringify(result);
+    },
     appendOutput: (outputText) => appendSelectionAssistantOutput(config.logFilePaths, outputText),
     onError: (err) => fastify.log.error({ err }, 'Selection assistant task failed.'),
   });

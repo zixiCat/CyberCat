@@ -1,0 +1,96 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { readFileSync } = require('node:fs');
+const { mkdtemp, rm } = require('node:fs/promises');
+const { createServer } = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { transformSync } = require('esbuild');
+require.extensions['.ts'] = (module, filename) => module._compile(transformSync(readFileSync(filename, 'utf8'), { loader: 'ts', format: 'cjs' }).code, filename);
+const { word, gif } = require('./fixtures/learning.cjs');
+const { readLearningImageOptions } = require('../apps/service/src/app/services/learning/image-options.ts');
+const { checkImageAccess, generateMemoryGif } = require('../apps/service/src/app/services/learning/image-provider.ts');
+
+test('the real Images client uses supported fields, verifies model access, and never falls back after entitlement errors', async () => {
+  const requests = [];
+  let failure = 0;
+  const provider = createServer(async (request, response) => {
+    let data = ''; for await (const chunk of request) data += chunk;
+    requests.push({ path: request.url, body: data ? JSON.parse(data) : null });
+    response.setHeader('Content-Type', 'application/json');
+    response.statusCode = failure || 200;
+    response.end(JSON.stringify(failure ? { error: { message: 'No entitlement', type: 'access_error' } }
+      : request.method === 'GET' ? { id: 'gpt-image-2.6-flare', object: 'model' }
+      : { data: [{ b64_json: gif().toString('base64') }] }));
+  });
+  await new Promise(resolve => provider.listen(0, '127.0.0.1', resolve));
+  const config = { apiKey: 'fixture-only', baseUrl: `http://127.0.0.1:${provider.address().port}/v1` };
+  const options = readLearningImageOptions({});
+  try {
+    assert.equal((await checkImageAccess(config, options)).available, true);
+    assert.deepEqual(await generateMemoryGif(config, options, word(), new AbortController().signal), gif());
+    const sent = requests.at(-1).body;
+    assert.equal(sent.model, 'gpt-image-2.6-flare');
+    assert.equal(sent.complexity, 'low'); assert.equal(sent.quality, 'low');
+    assert.equal(sent.n, 1); assert.equal(sent.output_format, 'gif');
+    assert.equal(sent.frame_count, 6); assert.equal(sent.frame_duration_ms, 250);
+    for (const forbidden of ['reasoning', 'reasoning_effort', 'stream', 'partial_images', 'output_compression']) assert.equal(sent[forbidden], undefined);
+    assert.match(sent.prompt, /reinforce/); assert.match(sent.prompt, /real subject motion/);
+    failure = 403;
+    const before = requests.length;
+    await assert.rejects(generateMemoryGif(config, options, word(), new AbortController().signal));
+    assert.equal(requests.length, before + 1, 'no retries or unrelated-model downgrade');
+    assert.match((await checkImageAccess(config, options)).message, /GIF preview access/);
+    failure = 401;
+    assert.match((await checkImageAccess(config, options)).message, /API key was rejected/);
+  } finally { await new Promise(resolve => provider.close(resolve)); }
+});
+
+test('the app route checks local ownership/current entry and streams one cached animation with its preview', async () => {
+  const envBefore = { ...process.env };
+  const workspace = await mkdtemp(path.join(os.tmpdir(), 'cyberfish-image-route-'));
+  const bytes = gif();
+  let calls = 0;
+  const provider = createServer(async (request, response) => {
+    for await (const _chunk of request) { /* Drain request. */ }
+    response.setHeader('Content-Type', 'application/json');
+    if (request.method === 'GET') response.end(JSON.stringify({ id: 'gpt-image-2.6-flare', object: 'model' }));
+    else { calls++; response.end(JSON.stringify({ data: [{ b64_json: bytes.toString('base64') }] })); }
+  });
+  await new Promise(resolve => provider.listen(0, '127.0.0.1', resolve));
+  Object.assign(process.env, { SCRIPTS_ROOT: workspace, SELECTION_ASSISTANT_API_KEY: 'fixture-only',
+    SELECTION_ASSISTANT_BASE_URL: `http://127.0.0.1:${provider.address().port}/v1` });
+  for (const key of Object.keys(process.env)) if (key.startsWith('LEARN_IMAGE_')) delete process.env[key];
+  const app = require('fastify')();
+  await app.register(require('@fastify/sensible'));
+  require('../apps/service/src/app/services/commands/sse.ts').registerSseShutdown(app);
+  let entry = { id: 'fixture-entry', status: 'complete', inputText: 'reinforce', outputText: JSON.stringify(word()) };
+  app.decorate('selectionAssistant', { getSnapshot: () => ({ entry }) });
+  try {
+    await app.register(require('../apps/service/src/app/routes/learning-images.ts').default);
+    const request = options => app.inject({ headers: { host: 'localhost' }, ...options });
+    assert.equal((await request({ url: '/learn/images/capabilities', remoteAddress: '192.0.2.10' })).statusCode, 403);
+    const capability = (await request({ url: '/learn/images/capabilities' })).json();
+    assert.equal(capability.available, true);
+    const run = (entryId, token = capability.writeToken) => request({ method: 'POST', url: '/learn/images/run', headers: { host: 'localhost', 'x-cyberfish-learning-token': token }, payload: { entryId } });
+    assert.equal((await run(entry.id, 'invalid')).statusCode, 403);
+    assert.equal((await run('stale-result')).statusCode, 409);
+    const response = await run(entry.id);
+    assert.equal(response.statusCode, 200);
+    assert.match(response.body, /"phase":"loading"/);
+    assert.match(response.body, /"phase":"complete"/);
+    const events = response.body.split('\n').filter(line => line.startsWith('data: ')).map(line => JSON.parse(line.slice(6)));
+    const final = events.find(event => event.phase === 'complete');
+    assert.equal((await request({ url: final.url })).headers['content-type'], 'image/gif');
+    assert.deepEqual((await request({ url: final.url })).rawPayload, bytes);
+    assert.equal((await request({ url: final.previewUrl })).statusCode, 200);
+    await run(entry.id); assert.equal(calls, 1);
+    entry = { ...entry, status: 'loading' };
+    assert.equal((await run(entry.id)).statusCode, 409);
+    assert.equal((await request({ url: '/learn/images/invalid.gif' })).statusCode, 400);
+  } finally {
+    await app.close(); process.env = envBefore;
+    await new Promise(resolve => provider.close(resolve));
+    await rm(workspace, { recursive: true, force: true });
+  }
+});

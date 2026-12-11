@@ -44,11 +44,10 @@ const inAppGroups: readonly ShortcutReferenceGroup[] = [
     description: 'Workspace actions apply to the active tool and are paused while a dialog is open.',
     shortcuts: [
       { id: 'commands', action: 'Switch to Command Library', keys: ['Alt+1'] },
-      { id: 'assistant', action: 'Switch to Selection Assistant', keys: ['Alt+2'] },
-      { id: 'translation', action: 'Switch to Translation', keys: ['Alt+3'] },
+      { id: 'learn', action: 'Switch to Language Learning', keys: ['Alt+2', 'Alt+3'], description: 'Former Assistant and Translation shortcuts both open Language Learning.' },
       { id: 'next-tool', action: 'Switch to the next tool', keys: ['Ctrl+Tab'] },
       { id: 'previous-tool', action: 'Switch to the previous tool', keys: ['Ctrl+Shift+Tab'] },
-      { id: 'primary', action: 'Run the active tool\'s primary action', keys: ['Alt+Enter'], description: 'Run a command, process assistant text, or look up a translation.' },
+      { id: 'primary', action: 'Run the active tool\'s primary action', keys: ['Alt+Enter'], description: 'Run a command or submit text to Language Learning.' },
       { id: 'input', action: 'Focus the active tool\'s input', keys: ['Alt+I'] },
       { id: 'clear', action: 'Clear the active tool\'s input', keys: ['Alt+Backspace'], description: 'Available when the tool has a Clear action.' },
       { id: 'output', action: 'Open command output', keys: ['Alt+O'] },
@@ -60,7 +59,7 @@ const inAppGroups: readonly ShortcutReferenceGroup[] = [
     shortcuts: [
       { id: 'filter-choice', action: 'Choose a command in the command filter', keys: ['Up', 'Down'], description: 'While the command filter is focused.' },
       { id: 'filter-run', action: 'Run the selected filtered command', keys: ['Enter'], description: 'While the command filter is focused.' },
-      { id: 'submit-text', action: 'Submit assistant or translation text', keys: ['Enter'], description: 'While its text input is focused.' },
+      { id: 'submit-text', action: 'Submit text to Language Learning', keys: ['Enter'], description: 'While its text input is focused.' },
       { id: 'newline', action: 'Insert a new line in a text area', keys: ['Ctrl+Enter', 'Cmd+Enter', 'Shift+Enter'] },
     ],
   },
@@ -116,7 +115,7 @@ export const buildShortcutReferenceGroups = (configuration: ShortcutReferenceCon
       description: 'Use CyberFish from other apps. Configured selection shortcuts are shown when the service can be reached.',
       shortcuts: [
         desktopSearch,
-        selectionShortcut('selection-assistant', 'Process selected text with Selection Assistant', configuration.selectionAssistantShortcut, configuration),
+        selectionShortcut('selection-assistant', 'Open selected text in Language Learning', configuration.selectionAssistantShortcut, configuration),
         selectionShortcut('selection-speaker', 'Read selected text aloud with Selection Speaker', configuration.selectionSpeakerShortcut, configuration),
       ],
     },

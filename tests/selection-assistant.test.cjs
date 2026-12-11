@@ -72,7 +72,7 @@ before(async () => {
     emit('response.created', { response: result });
     emit('response.reasoning_summary_text.delta', { delta: 'Ignored reasoning text' });
     if (providerMode !== 'empty') {
-      for (const delta of ['Hello', ' from the assistant.']) {
+      for (const delta of providerMode === 'learning' ? [JSON.stringify(require('./fixtures/learning.cjs').word())] : ['Hello', ' from the assistant.']) {
         emit('response.output_text.delta', { delta, item_id: 'msg_fixture', output_index: 0, content_index: 0 });
       }
     }
@@ -268,6 +268,7 @@ test('the existing live feed delivers selection results and snapshots for later 
 });
 
 test('the registered hotkey still captures text and uses the same busy guard as manual submissions', async () => {
+  providerMode = 'learning';
   const shortcutsPath = require.resolve('../apps/service/src/app/automation/selection-shortcuts/index.ts');
   const previous = require.cache[shortcutsPath];
   const envBefore = { ...process.env };
@@ -305,8 +306,9 @@ test('the registered hotkey still captures text and uses the same busy guard as 
     const entry = await complete;
     assert.equal(entry.status, 'complete');
     assert.equal(entry.inputText, 'captured by the hotkey');
-    assert.equal(entry.outputText, 'Hello from the assistant.');
+    assert.equal(JSON.parse(entry.outputText).headword, 'reinforce');
   } finally {
+    providerMode = 'success';
     await app.close();
     process.env = envBefore;
     if (previous) require.cache[shortcutsPath] = previous;

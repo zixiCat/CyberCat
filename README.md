@@ -240,6 +240,13 @@ Run speech and playback regression checks with `npm run test:speech`.
 
 ## Selection Assistant
 
+Assistant and Translation now share **Language Learning**, one English-first learning input
+for words, phrases and sentences. Chinese explanations are revealed on demand;
+word results include IPA, audio, copy controls and asynchronous memory GIFs.
+Existing selection shortcuts and old section links open Language Learning. See
+[Language Learning and memory GIF settings](docs/learn.md) for defaults, API requirements and
+validation limits. The sections below also describe the retained legacy APIs.
+
 The selection assistant starts with the service on Windows, listens for a global shortcut, reads the current selection, sends it through the OpenAI Responses API using `gpt-6.1-terra`, shows the streamed result in the web UI, and appends each output to a local Markdown log.
 
 Assistant and Translation request `reasoning.effort: none`. If a configured model

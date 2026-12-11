@@ -4,8 +4,7 @@ import { KeyboardShortcuts } from '../../components/keyboard-shortcuts';
 import { CommandListPanel } from './command-list-panel';
 import { CommandTerminalPanel } from './command-terminal-panel';
 import { useCommandConsole } from './use-command-console';
-import { SelectionAssistantPanel, type SelectionAssistantHandle } from '../selection-assistant/selection-assistant-panel';
-import { TranslationPanel, type TranslationHandle } from '../translation/translation-panel';
+import { LearnPanel, type LearnHandle } from '../learn/learn-panel';
 import { WorkspaceNavigation, type WorkspaceNavigationHandle } from '../workspace/workspace-navigation';
 import { QuickAccessPalette } from '../quick-access/quick-access-palette';
 import type { QuickAccessAction, WorkspaceAnchor } from '../quick-access/quick-access-results';
@@ -16,12 +15,11 @@ import { useSettingsStore } from '../settings/settings-store';
 import { usePetSyncStore } from '../pet/pet-sync-store';
 
 const COMMAND_LIBRARY_ANCHOR = 'command-library';
-const SELECTION_ASSISTANT_ANCHOR = 'selection-assistant';
+const LEARN_ANCHOR = 'learn';
 export const CommandConsole = () => {
   const [{ outputOpen }, setOutputState] = useSetState({ outputOpen: false });
   const workspaceNavigationRef = useRef<WorkspaceNavigationHandle>(null);
-  const assistantRef = useRef<SelectionAssistantHandle>(null);
-  const translationRef = useRef<TranslationHandle>(null);
+  const learnRef = useRef<LearnHandle>(null);
   const paletteDestination = useRef<WorkspaceAnchor | null>(null);
   const {
     commands,
@@ -39,7 +37,7 @@ export const CommandConsole = () => {
   } = useCommandConsole();
 
   const showSelectionAssistant = useCallback(() => {
-    workspaceNavigationRef.current?.navigateTo(SELECTION_ASSISTANT_ANCHOR);
+    workspaceNavigationRef.current?.navigateTo(LEARN_ANCHOR);
   }, []);
 
   const handleQuickAccess = (action: QuickAccessAction): boolean => {
@@ -60,18 +58,16 @@ export const CommandConsole = () => {
     }
     let anchor: WorkspaceAnchor;
     if (action.kind === 'navigate') {
-      anchor = action.anchor === 'command-output' ? COMMAND_LIBRARY_ANCHOR : action.anchor;
+      anchor = action.anchor === 'command-output' ? COMMAND_LIBRARY_ANCHOR
+        : ['selection-assistant', 'translation'].includes(action.anchor) ? LEARN_ANCHOR : action.anchor;
     } else if (action.kind === 'command') {
       if (isRunning) return false;
       selectCommand(action.command.name);
       runCommand(action.command);
       anchor = COMMAND_LIBRARY_ANCHOR;
-    } else if (action.kind === 'assistant') {
-      if (!assistantRef.current?.submitText(action.text)) return false;
-      anchor = SELECTION_ASSISTANT_ANCHOR;
     } else {
-      translationRef.current?.searchText(action.text);
-      anchor = 'translation';
+      if (!learnRef.current?.submitText(action.text)) return false;
+      anchor = LEARN_ANCHOR;
     }
     paletteDestination.current = action.kind === 'navigate' && action.anchor === 'command-output'
       ? 'command-output' : anchor;
@@ -152,11 +148,8 @@ export const CommandConsole = () => {
             }
           />
         </div>
-        <div id={SELECTION_ASSISTANT_ANCHOR} className="workspace-section">
-          <SelectionAssistantPanel ref={assistantRef} onEntry={showSelectionAssistant} />
-        </div>
-        <div id="translation" className="workspace-section">
-          <TranslationPanel ref={translationRef} />
+        <div id={LEARN_ANCHOR} className="workspace-section">
+          <LearnPanel ref={learnRef} onEntry={showSelectionAssistant} />
         </div>
       </main>
     </>

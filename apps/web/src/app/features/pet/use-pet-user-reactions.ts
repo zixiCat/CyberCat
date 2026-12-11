@@ -5,7 +5,7 @@ import type { PetNoticeKind } from './pet-animation-policy';
 
 const NOTICE_COOLDOWN_MS = 10_000;
 const INPUT_DEBOUNCE_MS = 250;
-const workspaceHashes = new Set(['#command-library', '#selection-assistant', '#translation', '#command-output']);
+const workspaceHashes = new Set(['#command-library', '#learn', '#selection-assistant', '#translation', '#command-output']);
 
 /** Quiet observations of ordinary app use; real operations keep animation priority. */
 export function usePetUserReactions(onNotice: (kind: PetNoticeKind) => void, disabled: boolean) {

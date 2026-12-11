@@ -1,0 +1,98 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { readFileSync } = require('node:fs');
+const { mkdtemp, rm } = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const { transformSync } = require('esbuild');
+require.extensions['.ts'] = (module, filename) => module._compile(transformSync(readFileSync(filename, 'utf8'), { loader: 'ts', format: 'cjs' }).code, filename);
+const { word, sentence, gif } = require('./fixtures/learning.cjs');
+const { parseLearningResult, learningInstructions } = require('../apps/service/src/app/services/learning/learning-result.ts');
+const { readLearningImageOptions } = require('../apps/service/src/app/services/learning/image-options.ts');
+const { inspectLearningGif } = require('../apps/service/src/app/services/learning/gif.ts');
+const { createLearningImageJobs } = require('../apps/service/src/app/services/learning/image-jobs.ts');
+const { readLearningResult } = require('../apps/web/src/app/features/learn/learning-result.ts');
+
+test('word and sentence results have one English-first contract, real corrections, and isolated Chinese', () => {
+  for (const input of ['reinforce', 'monopoly']) {
+    const result = parseLearningResult(JSON.stringify({ ...word(input), correction: input }), input);
+    assert.equal(result.correction, null);
+    assert.equal(result.kind, 'word');
+    assert.ok(readLearningResult(JSON.stringify(result)));
+  }
+  const result = parseLearningResult(JSON.stringify({ ...sentence(), ipa: '/wrong/', wordParts: 'wrong' }), 'She go to work.');
+  assert.equal(result.correction, 'She goes to work.');
+  assert.equal(result.ipa, null);
+  assert.equal(result.wordParts, null);
+  assert.match(learningInstructions, /Do not invent etymology/);
+  for (const invalid of ['not json', '{}', JSON.stringify({ ...word(), explanation: '\u52a0\u56fa' })]) {
+    assert.throws(() => parseLearningResult(invalid, 'reinforce'));
+    assert.equal(readLearningResult(invalid), null);
+  }
+});
+
+test('GIF defaults use only documented low-effort image fields and validated animation choices', () => {
+  const settings = readLearningImageOptions({});
+  assert.deepEqual(settings, { enabled: true, model: 'gpt-image-2.6-flare', size: 'auto', quality: 'low', complexity: 'low', frame_count: 6, frame_duration_ms: 250 });
+  assert.equal(settings.reasoning, undefined);
+  for (const invalid of [{ LEARN_IMAGE_SIZE: '256x256' }, { LEARN_IMAGE_COMPLEXITY: 'none' }, { LEARN_IMAGE_FRAMES: '100' }]) {
+    assert.throws(() => readLearningImageOptions(invalid));
+  }
+});
+
+test('GIF validation rejects still, duplicated-frame and truncated media and extracts a genuine first-frame preview', () => {
+  const info = inspectLearningGif(gif());
+  assert.equal(info.frames, 2);
+  assert.equal(info.width, 1);
+  assert.throws(() => inspectLearningGif(info.preview), /still image/);
+  assert.throws(() => inspectLearningGif(gif().subarray(0, -1)), /trailer/);
+  assert.throws(() => inspectLearningGif(Buffer.from('not an animation')));
+  const duplicate = gif(); duplicate[duplicate.length - 4] = 0x44;
+  assert.throws(() => inspectLearningGif(duplicate), /still image/);
+});
+
+test('identical concurrent word/meaning requests share one job and completed GIFs survive service recreation', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'cyberfish-learning-'));
+  let generations = 0, release;
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  const options = readLearningImageOptions({});
+  const jobs = createLearningImageJobs(root, async () => { generations++; markStarted(); await new Promise(resolve => { release = resolve; }); return gif(); });
+  try {
+    const first = jobs.start(options, word(), 'fixture');
+    const same = jobs.start(options, { ...word(), scene: 'A newly phrased scene for the same meaning.' }, 'fixture');
+    assert.equal(first, same);
+    await started;
+    assert.equal(generations, 1);
+    release(); await first.completion;
+    assert.equal(first.state.phase, 'complete');
+    assert.equal(first.state.frames, 2);
+    assert.ok(await jobs.read(first.state.key, false));
+    assert.ok(await jobs.read(first.state.key, true));
+    assert.equal(await jobs.read('../escape', false), null);
+    const restarted = createLearningImageJobs(root, async () => { throw new Error('Cache should prevent another request'); });
+    const cached = restarted.start(options, word(), 'fixture'); await cached.completion;
+    assert.equal(cached.state.phase, 'complete');
+    await restarted.close();
+  } finally { release?.(); await jobs.close(); await rm(root, { recursive: true, force: true }); }
+});
+
+test('failed GIFs never retry in the background and an explicit retry can recover without replacing other results', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'cyberfish-learning-failure-'));
+  let calls = 0;
+  const jobs = createLearningImageJobs(root, async () => { if (++calls === 1) throw { status: 403 }; return gif(); });
+  const options = readLearningImageOptions({});
+  try {
+    const first = jobs.start(options, word(), 'fixture'); await first.completion;
+    assert.equal(first.state.phase, 'error');
+    assert.match(first.state.message, /GIF preview access/);
+    assert.equal(jobs.start(options, word(), 'fixture'), first);
+    assert.equal(calls, 1);
+    const retry = jobs.start(options, word(), 'fixture', true); await retry.completion;
+    assert.equal(retry.state.phase, 'complete');
+    assert.equal(calls, 2);
+    const differentMeaning = jobs.start(options, { ...word(), simple: 'A different contextual sense.' }, 'fixture');
+    await differentMeaning.completion;
+    assert.notEqual(differentMeaning.state.key, retry.state.key);
+  } finally { await jobs.close(); await rm(root, { recursive: true, force: true }); }
+});
