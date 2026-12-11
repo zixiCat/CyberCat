@@ -52,6 +52,7 @@ export const usePetPosition = (onDrop: (boundary: boolean) => void) => {
     didDrag.current = false;
     if (placementRef.current.pinned) return;
     stopMotion();
+    event.currentTarget.setPointerCapture(event.pointerId);
     pointer.current = { id: event.pointerId, originX: event.clientX, originY: event.clientY, startX: x.get(), startY: y.get(), moved: false, boundary: false };
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {

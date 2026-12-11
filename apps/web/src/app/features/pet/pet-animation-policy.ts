@@ -1,6 +1,7 @@
 import { PET_CLIPS, type PetClip } from './pet-clips';
 import { createPetCatalog } from './pet-catalog';
 import type { PetMood, PetReactionMood } from './pet-activity';
+import { activityPools, reactionPools, noticePools, quietAmbientPool, createPetActionPicker } from './pet-action-pools';
 
 export interface PetAnimationRequest {
   serial: number;
@@ -8,7 +9,7 @@ export interface PetAnimationRequest {
   loop: boolean;
 }
 
-export type PetNoticeKind = 'typing' | 'navigate' | 'search';
+export type PetNoticeKind = keyof typeof noticePools;
 
 export interface PetAnimationInput {
   activities: Record<string, { id: number; mood: PetMood } | undefined>;
@@ -36,18 +37,6 @@ export const ambientPetClips = (pinned: boolean, clips: readonly PetClip[] = PET
   clips.filter((clip) => ambientCategories.has(clip.category)
     || (!pinned && (clip.category === 'turn' || clip.category === 'move')));
 
-const activityIds: Record<Exclude<PetMood, 'speaking'>, readonly string[]> = {
-  thinking: ['work-thinking-bubbles', 'work-waiting-and-pacing'],
-  working: ['work-busy-tapping'],
-  reading: ['work-organize-results'],
-};
-
-const reactionIds: Record<PetReactionMood, string> = {
-  happy: 'work-celebrate-success',
-  sad: 'work-sigh-after-error',
-  curious: 'clicks-wave-hello',
-};
-
 const activityStatus: Record<PetMood, string> = {
   thinking: 'Thinking',
   working: 'Working',
@@ -70,8 +59,9 @@ export function createPetAnimationPolicy(random: () => number = Math.random, ini
   let reactionId: number | null = null;
   let consumedReactionId: number | null = null;
   let activityKey: string | null = null;
-  let bag: PetClip[] = [];
-  const cursors = new Map<string, number>();
+  let firstActivityPlayback = false;
+  let ambientCount = 0;
+  const pick = createPetActionPicker(random);
 
   const snapshot = (completedReactionId?: number): PetAnimationSnapshot => ({
     request, status,
@@ -87,12 +77,6 @@ export function createPetAnimationPolicy(random: () => number = Math.random, ini
     request = { serial: ++serial, clip, loop };
   };
 
-  const cycle = (key: string, ids: readonly string[]): string => {
-    const cursor = cursors.get(key) ?? 0;
-    cursors.set(key, cursor + 1);
-    return ids[cursor % ids.length];
-  };
-
   const active = () => Object.entries(input.activities)
     .filter((entry): entry is [string, { id: number; mood: PetMood }] => entry[1] !== undefined)
     .sort((a, b) => b[1].id - a[1].id)[0];
@@ -101,35 +85,31 @@ export function createPetAnimationPolicy(random: () => number = Math.random, ini
     ? input.reaction : null;
 
   const ambient = () => {
-    if (!bag.length) {
-      bag = [...ambientPetClips(input.pinned, catalog.clips)];
-      for (let index = bag.length - 1; index > 0; index--) {
-        const other = Math.floor(random() * (index + 1));
-        [bag[index], bag[other]] = [bag[other], bag[index]];
-      }
-      if (bag.length > 1 && bag[0].id === request.clip.id) {
-        [bag[0], bag[1]] = [bag[1], bag[0]];
-      }
-    }
-    play((bag.shift() ?? catalog.byId['idle-idle-breathing']).id, 'ambient');
+    const ids = ambientPetClips(input.pinned, catalog.clips).map((clip) => clip.id);
+    // Most idle time stays quiet; a varied action appears about every three clips.
+    play(++ambientCount % 3 === 0 ? pick('ambient', ids, request.clip.id)
+      : pick('quiet-ambient', quietAmbientPool, request.clip.id), 'ambient');
     activityKey = null;
+    firstActivityPlayback = false;
   };
 
   const resume = () => {
     const reaction = pendingReaction();
     if (reaction) {
       reactionId = reaction.id;
-      play(reactionIds[reaction.mood], 'reaction', false,
+      play(pick('reaction:' + reaction.mood, reactionPools[reaction.mood], request.clip.id), 'reaction', false,
         reaction.mood === 'happy' ? 'Done' : reaction.mood === 'sad' ? 'Something went wrong' : null);
       return;
     }
     const current = active();
     if (current) {
       const [source, activity] = current;
+      const key = source + ':' + activity.id;
       const ids = activity.mood === 'speaking'
-        ? catalog.groups.speech.map((clip) => clip.id) : activityIds[activity.mood];
-      activityKey = source + ':' + activity.id + ':' + activity.mood;
-      play(cycle(activity.mood, ids), 'activity', ids.length === 1, activityStatus[activity.mood]);
+        ? catalog.groups.speech.map((clip) => clip.id) : activityPools[activity.mood];
+      firstActivityPlayback = activityKey !== key;
+      activityKey = key;
+      play(pick('activity:' + activity.mood, ids, request.clip.id), 'activity', false, activityStatus[activity.mood]);
       return;
     }
     ambient();
@@ -146,7 +126,6 @@ export function createPetAnimationPolicy(random: () => number = Math.random, ini
     snapshot,
     updateCatalog(clips: readonly PetClip[]) {
       catalog = createPetCatalog(clips);
-      bag = [];
       const replacement = catalog.byId[request.clip.id];
       if (request.loop && (replacement.src !== request.clip.src
         || replacement.noMirror !== request.clip.noMirror || replacement.duration !== request.clip.duration)) {
@@ -155,7 +134,6 @@ export function createPetAnimationPolicy(random: () => number = Math.random, ini
       return snapshot();
     },
     reconcile(next: PetAnimationInput) {
-      if (next.pinned !== input.pinned) bag = [];
       input = next;
       const current = active();
       const pending = pendingReaction();
@@ -176,11 +154,22 @@ export function createPetAnimationPolicy(random: () => number = Math.random, ini
         return result();
       }
       if (mode === 'touch' || mode === 'drop' || mode === 'wake') return result();
+      if (mode === 'activity' && firstActivityPlayback) {
+        const busy = (mood: string) => mood === 'working' || mood === 'thinking';
+        // One busy clip covers a rapid Working/Thinking handoff. The operation's
+        // result remains immediate in the app; only the visual completion waits.
+        if (current && busy(current[1].mood) && (status === 'Working' || status === 'Thinking')) {
+          activityKey = current[0] + ':' + current[1].id;
+          return result();
+        }
+        if (current && current[0] + ':' + current[1].id === activityKey) return result();
+        if (!current && pendingReaction()?.mood === 'happy') return result();
+      }
       const reaction = pendingReaction();
       if (reaction && (mode !== 'reaction' || reactionId !== reaction.id)) {
         resume();
       } else if (mode !== 'reaction' || supersededReactionId !== undefined) {
-        const key = current ? current[0] + ':' + current[1].id + ':' + current[1].mood : null;
+        const key = current ? current[0] + ':' + current[1].id : null;
         if (key !== activityKey || mode === 'drag' || mode === 'reaction') resume();
       }
       return result();
@@ -189,20 +178,20 @@ export function createPetAnimationPolicy(random: () => number = Math.random, ini
       if (mode === 'sleep-start' || mode === 'sleep-loop') return wake();
       if (mode === 'wake') return snapshot();
       const ids = catalog.groups.click.map((clip) => clip.id);
-      play(cycle('touch', ids), 'touch');
+      play(pick('touch', ids, request.clip.id), 'touch');
       return snapshot();
     },
     notice(kind: PetNoticeKind) {
       // Ordinary app use can catch her attention only while nothing else needs it.
       if (mode !== 'ambient' || input.dragging || active() || pendingReaction()) return snapshot();
-      play(kind === 'typing' ? 'work-organize-results' : 'clicks-wave-hello', 'notice');
+      play(pick('notice:' + kind, noticePools[kind], request.clip.id), 'notice');
       return snapshot();
     },
     drop(hitBoundary: boolean) {
       if (hitBoundary) play('impacts-dizzy-after-collision', 'drop');
       else {
         const ids = catalog.groups.click.map((clip) => clip.id);
-        play(cycle('touch', ids), 'drop');
+        play(pick('drop', ids, request.clip.id), 'drop');
       }
       return snapshot();
     },
@@ -216,6 +205,7 @@ export function createPetAnimationPolicy(random: () => number = Math.random, ini
     wake,
     onEnded(endedSerial: number) {
       if (endedSerial !== request.serial || request.loop || input.dragging) return snapshot();
+      if (mode === 'activity') firstActivityPlayback = false;
       if (mode === 'sleep-start') {
         play('sleep-sleep', 'sleep-loop', true, 'Sleeping');
         return snapshot();

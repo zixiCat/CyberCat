@@ -112,7 +112,7 @@ test('a catalog revision clears the old shuffle bag and automatically reaches ne
   assert.equal(updated.request.clip, before.request.clip);
   const expected = new Set(ambientPetClips(false, merged).map(clip => clip.id));
   const visited = new Set();
-  for (let index = 0; index < expected.size; index++) visited.add(ended(controller).request.clip.id);
+  for (let index = 0; index < expected.size * 3; index++) visited.add(ended(controller).request.clip.id);
   assert.deepEqual(visited, expected);
 });
 
@@ -131,24 +131,30 @@ test('new click and speech actions join their existing automatic interaction poo
   assert.ok(speech.has('synced-new-speech'));
 });
 
-test('refreshing a looping work clip preserves activity and rejects stale completion events', () => {
-  const controller = createPetAnimationPolicy();
+test('refreshing a finite busy clip preserves its first playback and uses updated media on the next bag', () => {
+  const controller = createPetAnimationPolicy(() => 0.999);
   const working = { ...idle, activities: { command: { id: 1, mood: 'working' } } };
   const previous = controller.reconcile(working);
   const refreshed = controller.updateCatalog([replacement('work-busy-tapping', 'b')]);
   assert.equal(refreshed.status, 'Working');
-  assert.equal(refreshed.request.loop, true);
-  assert.equal(refreshed.request.clip.src, cachedSource('b'));
-  assert.ok(refreshed.request.serial > previous.request.serial);
-  assert.equal(controller.onEnded(previous.request.serial).request.serial, refreshed.request.serial);
+  assert.equal(refreshed.request.loop, false);
+  assert.equal(refreshed.request.serial, previous.request.serial);
+  assert.equal(refreshed.request.clip.src, previous.request.clip.src);
   assert.equal(controller.reconcile(working).request.serial, refreshed.request.serial);
+  let updated;
+  for (let index = 0; index < 3; index++) {
+    const next = ended(controller);
+    if (next.request.clip.id === 'work-busy-tapping') updated = next;
+  }
+  assert.equal(updated.request.clip.src, cachedSource('b'));
   const complete = controller.reconcile({ ...idle, reaction: { id: 2, mood: 'happy' } });
-  assert.equal(complete.request.clip.id, 'work-celebrate-success');
+  assert.equal(complete.status, 'Done');
+  assert.equal(controller.onEnded(previous.request.serial).request.serial, complete.request.serial);
   assert.equal(ended(controller).completedReactionId, 2);
 });
 
 test('catalog updates preserve sleep, drag, and pending reactions', () => {
-  const controller = createPetAnimationPolicy();
+  const controller = createPetAnimationPolicy(() => 0.999);
   controller.sleep();
   const asleep = ended(controller);
   const refreshed = controller.updateCatalog([replacement('sleep-sleep', 'b')]);
@@ -182,7 +188,7 @@ test('synced movement remains excluded while pinned and text artwork cannot be m
   controller.updateCatalog(merged);
   const expected = ambientPetClips(true, merged);
   const seen = new Set();
-  for (let index = 0; index < expected.length; index++) {
+  for (let index = 0; index < expected.length * 3; index++) {
     const clip = ended(controller).request.clip;
     assert.ok(!['move', 'turn'].includes(clip.category));
     if (clip.category === 'text') assert.equal(clip.noMirror, true);
@@ -226,6 +232,7 @@ const hookFixture = () => {
   let nextTimer = 0;
   const activityStore = selector => selector(activity);
   activityStore.getState = () => activity;
+  activityStore.subscribe = () => () => undefined;
   const same = (left, right) => left && right.every((value, index) => value === left[index]);
   const module = { exports: {} };
   vm.runInNewContext(hookCode, {
@@ -301,8 +308,8 @@ test('catalog refresh keeps the hook controller while hidden or reduced motion s
     assert.equal(f.calls.reconciled, reconciled);
     assert.equal(f.timers.size, 0);
     assert.equal(refreshed.status, 'Working');
-    assert.equal(refreshed.request.clip.src, cachedSource('c'));
-    assert.ok(refreshed.request.serial > before.request.serial);
+    assert.equal(refreshed.request.clip.src, before.request.clip.src);
+    assert.equal(refreshed.request.serial, before.request.serial, 'a catalog refresh cannot cut the first finite busy playback');
     f.cleanup();
   }
 });

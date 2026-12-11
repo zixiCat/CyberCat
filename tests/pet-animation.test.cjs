@@ -16,6 +16,12 @@ const policy = () => createPetAnimationPolicy(() => 0.37);
 const ended = (controller) => controller.onEnded(controller.snapshot().request.serial);
 const id = (state) => state.request.clip.id;
 const category = (state) => state.request.clip.category;
+const working = new Set(['work-busy-tapping', 'small-write-code', 'small-tap-the-desk']);
+const thinking = new Set(['work-thinking-bubbles', 'work-waiting-and-pacing', 'play-solve-a-rubik-cube']);
+const reading = new Set(['work-organize-results', 'small-take-notes']);
+const happy = new Set(['work-celebrate-success', 'clicks-happy-bounce', 'clicks-ticklish-laughter']);
+const sad = new Set(['work-sigh-after-error', 'clicks-pouting']);
+const includes = (pool, state) => assert.ok(pool.has(id(state)), id(state));
 
 test('ambient shuffle bags visit every eligible clip once before repeating and honor pinning', () => {
   for (const pinned of [false, true]) {
@@ -23,7 +29,7 @@ test('ambient shuffle bags visit every eligible clip once before repeating and h
     controller.reconcile({ ...idle, pinned });
     const expected = new Set(Array.from(ambientPetClips(pinned), (clip) => clip.id));
     const seen = new Set();
-    for (let count = 0; count < expected.size; count++) seen.add(id(ended(controller)));
+    for (let count = 0; count < expected.size * 3; count++) seen.add(id(ended(controller)));
     assert.deepEqual(seen, expected);
     assert.equal(expected.size, pinned ? 92 : 96);
     assert.equal(Array.from(ambientPetClips(pinned)).some((clip) => ['turn', 'move'].includes(clip.category)), !pinned);
@@ -38,13 +44,13 @@ test('the newest concurrent activity wins and a finished operation reacts before
   const controller = policy();
   const activities = { command: { id: 1, mood: 'working' }, speech: { id: 2, mood: 'speaking' } };
   assert.equal(category(controller.reconcile({ ...idle, activities })), 'speech');
-  const happy = { id: 3, mood: 'happy' };
-  const response = controller.reconcile({ ...idle, activities: { command: activities.command }, reaction: happy });
-  assert.equal(id(response), 'work-celebrate-success');
+  const reaction = { id: 3, mood: 'happy' };
+  const response = controller.reconcile({ ...idle, activities: { command: activities.command }, reaction });
+  includes(happy, response);
   const completed = ended(controller);
   assert.equal(completed.completedReactionId, 3);
-  assert.equal(id(completed), 'work-busy-tapping');
-  assert.equal(completed.request.loop, true);
+  includes(working, completed);
+  assert.equal(completed.request.loop, false);
   const stableSerial = completed.request.serial;
   controller.reconcile({ ...idle, activities: { command: activities.command }, reaction: null });
   assert.equal(controller.snapshot().request.serial, stableSerial);
@@ -56,7 +62,7 @@ test('reaction identity prevents duplicate playback and stale ended events canno
   const duplicate = controller.reconcile({ ...idle, reaction: { id: 1, mood: 'happy' } });
   assert.equal(duplicate.request.serial, first.request.serial);
   const newer = controller.reconcile({ ...idle, reaction: { id: 2, mood: 'sad' } });
-  assert.equal(id(newer), 'work-sigh-after-error');
+  includes(sad, newer);
   assert.equal(controller.onEnded(first.request.serial).completedReactionId, undefined);
   assert.equal(controller.snapshot().request.serial, newer.request.serial);
   assert.equal(ended(controller).completedReactionId, 2);
@@ -74,7 +80,7 @@ test('dragging outranks reactions and pointer release preserves the requested dr
   const reconciled = controller.reconcile({ ...idle, dragging: false, reaction });
   assert.equal(id(reconciled), 'impacts-dizzy-after-collision');
   assert.equal(reconciled.request.serial, dropped.request.serial);
-  assert.equal(id(ended(controller)), 'work-celebrate-success');
+  includes(happy, ended(controller));
   assert.equal(ended(controller).completedReactionId, 3);
 });
 
@@ -88,7 +94,7 @@ test('touch cycles all five responses and resumes the active operation after eac
     assert.equal(category(touched), 'click');
     seen.add(id(touched));
     assert.equal(controller.reconcile(input).request.serial, touched.request.serial);
-    assert.equal(id(ended(controller)), 'work-busy-tapping');
+    includes(working, ended(controller));
   }
   assert.equal(seen.size, 5);
   assert.equal(category(controller.drop(false)), 'click');
@@ -105,8 +111,11 @@ test('sleep runs start then loop, and waking finishes before app activity resume
   assert.equal(id(waking), 'sleep-wake-up');
   assert.equal(waking.sleeping, false);
   assert.equal(controller.touch().request.serial, waking.request.serial, 'the waking click must not replace the wake transition');
-  assert.equal(id(ended(controller)), 'work-thinking-bubbles');
-  assert.equal(id(ended(controller)), 'work-waiting-and-pacing');
+  const firstBusy = ended(controller);
+  includes(thinking, firstBusy);
+  const nextBusy = ended(controller);
+  includes(thinking, nextBusy);
+  assert.notEqual(id(nextBusy), id(firstBusy));
   const busySerial = controller.snapshot().request.serial;
   controller.sleep();
   assert.equal(controller.snapshot().request.serial, busySerial, 'automatic sleep must not interrupt work');
@@ -118,15 +127,18 @@ test('every one of the 115 clips is reachable through ambient, operations, or di
   const visit = (state) => { seen.add(id(state)); return state; };
   const controller = policy();
   visit(controller.snapshot());
-  for (let count = 0; count < 96; count++) visit(ended(controller));
+  for (let count = 0; count < 96 * 3; count++) visit(ended(controller));
   for (const mood of ['thinking', 'working', 'reading', 'speaking']) {
     visit(controller.reconcile({ ...idle, activities: { assistant: { id: 1, mood } } }));
     for (let count = 0; count < 3; count++) visit(ended(controller));
   }
   let reactionId = 10;
+  controller.reconcile(idle);
   for (const mood of ['happy', 'sad', 'curious']) {
-    visit(controller.reconcile({ ...idle, reaction: { id: reactionId++, mood } }));
-    ended(controller);
+    for (let count = 0; count < 3; count++) {
+      visit(controller.reconcile({ ...idle, reaction: { id: reactionId++, mood } }));
+      ended(controller);
+    }
   }
   for (let count = 0; count < 5; count++) { visit(controller.touch()); ended(controller); }
   visit(controller.reconcile({ ...idle, dragging: true }));
@@ -151,11 +163,11 @@ test('new work interrupts old success and error reactions, and cancelling it can
       ...idle, reaction: oldReaction,
       activities: { translation: { id: 5, mood: 'reading' } },
     });
-    assert.equal(id(started), 'work-organize-results');
+    includes(reading, started);
     assert.equal(started.completedReactionId, oldReaction.id, 'clear only the superseded reaction identity');
     assert.ok(started.request.serial > celebrating.request.serial);
     assert.equal(controller.onEnded(celebrating.request.serial).completedReactionId, undefined);
-    assert.equal(id(controller.snapshot()), 'work-organize-results');
+    assert.equal(controller.snapshot().request.serial, started.request.serial);
 
     const cancelled = controller.reconcile({ ...idle, reaction: oldReaction });
     assert.notEqual(id(cancelled), id(celebrating), 'even a delayed store clear cannot replay the old reaction');
@@ -178,15 +190,19 @@ test('new work consumes an older queued reaction without cutting a direct pet in
   });
   assert.equal(updated.request.serial, touched.request.serial);
   assert.equal(updated.completedReactionId, reaction.id);
-  assert.equal(id(ended(controller)), 'work-thinking-bubbles');
+  includes(thinking, ended(controller));
   assert.equal(controller.reconcile({ ...idle, reaction }).status, null);
 });
 
 test('ordinary app notices are quiet one-shot animations and never queue behind another interaction', () => {
-  for (const [kind, clip] of [['typing', 'work-organize-results'], ['navigate', 'clicks-wave-hello'], ['search', 'clicks-wave-hello']]) {
+  for (const [kind, pool] of [
+    ['typing', new Set(['small-take-notes', 'small-write-code', 'work-organize-results'])],
+    ['navigate', new Set(['clicks-wave-hello', 'small-maid-curtsy'])],
+    ['search', new Set(['work-thinking-bubbles', 'small-take-notes'])],
+  ]) {
     const controller = policy();
     const notice = controller.notice(kind);
-    assert.equal(id(notice), clip);
+    includes(pool, notice);
     assert.equal(notice.status, null);
     assert.equal(notice.request.loop, false);
     assert.equal(controller.notice('typing').request.serial, notice.request.serial);
@@ -221,11 +237,63 @@ test('real operations and completion reactions immediately preempt an idle notic
     const controller = policy();
     const notice = controller.notice(kind);
     const work = controller.reconcile({ ...idle, activities: { assistant: { id: 1, mood: 'thinking' } } });
-    assert.equal(id(work), 'work-thinking-bubbles');
+    includes(thinking, work);
     assert.ok(work.request.serial > notice.request.serial);
     assert.equal(controller.onEnded(notice.request.serial).request.serial, work.request.serial);
     controller.reconcile(idle);
     controller.notice(kind);
-    assert.equal(id(controller.reconcile({ ...idle, reaction: { id: 2, mood: 'sad' } })), 'work-sigh-after-error');
+    includes(sad, controller.reconcile({ ...idle, reaction: { id: 2, mood: 'sad' } }));
+  }
+});
+
+test('rapid Working and Thinking share one busy playback and success waits for its actual end', () => {
+  for (const [firstMood, nextMood] of [['working', 'thinking'], ['thinking', 'working']]) {
+    const controller = policy();
+    const first = controller.reconcile({ ...idle, activities: { command: { id: 1, mood: firstMood } } });
+    const next = controller.reconcile({ ...idle, activities: { assistant: { id: 2, mood: nextMood } } });
+    assert.equal(next.request.serial, first.request.serial);
+    const result = controller.reconcile({ ...idle, reaction: { id: 3, mood: 'happy' } });
+    assert.equal(result.request.serial, first.request.serial, 'completion must not truncate the busy video');
+    assert.equal(result.completedReactionId, undefined);
+    assert.equal(controller.notice('search').request.serial, first.request.serial);
+    assert.equal(controller.onEnded(first.request.serial - 1).request.serial, first.request.serial);
+    includes(happy, ended(controller));
+    assert.equal(ended(controller).completedReactionId, 3);
+    assert.equal(controller.reconcile({ ...idle, reaction: { id: 3, mood: 'happy' } }).status, null);
+  }
+});
+
+test('busy videos advance while work continues; later completion needs no extra busy cycle', () => {
+  const controller = policy();
+  const input = { ...idle, activities: { command: { id: 1, mood: 'working' } } };
+  const first = controller.reconcile(input);
+  const next = ended(controller);
+  includes(working, next);
+  assert.notEqual(id(next), id(first));
+  assert.equal(next.request.loop, false);
+  includes(happy, controller.reconcile({ ...idle, reaction: { id: 2, mood: 'happy' } }));
+});
+
+test('cancellation and errors do not wait for busy playback, and new work supersedes queued success', () => {
+  const controller = policy();
+  controller.reconcile({ ...idle, activities: { command: { id: 1, mood: 'working' } } });
+  assert.equal(controller.reconcile(idle).status, null);
+  controller.reconcile({ ...idle, activities: { command: { id: 2, mood: 'working' } } });
+  includes(sad, controller.reconcile({ ...idle, reaction: { id: 3, mood: 'sad' } }));
+  controller.reconcile({ ...idle, activities: { command: { id: 4, mood: 'working' } } });
+  controller.reconcile({ ...idle, reaction: { id: 5, mood: 'happy' } });
+  const newer = controller.reconcile({ ...idle, reaction: { id: 5, mood: 'happy' }, activities: { command: { id: 6, mood: 'working' } } });
+  assert.equal(newer.completedReactionId, 5);
+  includes(working, ended(controller));
+});
+
+test('idle variety leaves two quiet clips between broader ambient choices', () => {
+  const controller = policy();
+  const quiet = new Set(['idle-idle-breathing', 'small-humming', 'small-big-stretch', 'small-mirror-check']);
+  for (let count = 0; count < 8; count++) {
+    includes(quiet, ended(controller));
+    includes(quiet, ended(controller));
+    const variety = ended(controller);
+    assert.ok(ambientPetClips(false).some(clip => clip.id === id(variety)));
   }
 });

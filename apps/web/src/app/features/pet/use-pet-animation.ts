@@ -16,8 +16,6 @@ const INPUT_THROTTLE_MS = 1_000;
 
 /** Bridges app operations and user interaction to the media-driven animation policy. */
 export function usePetAnimation(options: PetAnimationOptions) {
-  const activities = usePetActivityStore((state) => state.activities);
-  const reaction = usePetActivityStore((state) => state.reaction);
   const clips = usePetCatalogStore((state) => state.clips);
   const revision = usePetCatalogStore((state) => state.revision);
   const policyRef = useRef<ReturnType<typeof createPetAnimationPolicy> | null>(null);
@@ -42,10 +40,17 @@ export function usePetAnimation(options: PetAnimationOptions) {
 
   useEffect(() => {
     if (options.hidden || options.reducedMotion) return;
-    lastInputAt.current = Date.now();
-    publish(policy.reconcile({ activities, reaction, dragging: options.dragging, pinned: options.pinned }));
-    scheduleRef.current();
-  }, [activities, reaction, options.dragging, options.pinned, options.hidden, options.reducedMotion, policy, publish]);
+    const reconcile = () => {
+      const { activities, reaction } = usePetActivityStore.getState();
+      lastInputAt.current = Date.now();
+      publish(policy.reconcile({ activities, reaction, dragging: options.dragging, pinned: options.pinned }));
+      scheduleRef.current();
+    };
+    // Observe every operation transition, including start/finish in one React batch.
+    const unsubscribe = usePetActivityStore.subscribe(reconcile);
+    reconcile();
+    return unsubscribe;
+  }, [options.dragging, options.pinned, options.hidden, options.reducedMotion, policy, publish]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

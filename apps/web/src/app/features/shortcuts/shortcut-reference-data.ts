@@ -75,10 +75,10 @@ const inAppGroups: readonly ShortcutReferenceGroup[] = [
   {
     id: 'companion', title: 'Companion',
     shortcuts: [
-      { id: 'pet-options', action: 'Open companion options or show a hidden companion', keys: ['Alt+M'] },
+      { id: 'pet-toggle', action: 'Hide or show the companion', keys: ['Alt+M'] },
+      { id: 'pet-options', action: 'Open companion options', keys: ['Alt+Shift+M'] },
       { id: 'pet-sync', action: 'Open fish girl animation sync', keys: ['Alt+U'] },
       { id: 'pet-sync-start', action: 'Sync animations', keys: ['Ctrl+Enter', 'Cmd+Enter'], description: 'While the Animation sync dialog is open.' },
-      { id: 'pet-context', action: 'Open the focused companion\'s options', keys: ['Context Menu', 'Shift+F10'] },
       { id: 'pet-move', action: 'Move the focused companion by 10 pixels', keys: ['Arrow keys'], description: 'Focus the companion first. Movement is unavailable while its position is pinned.' },
       { id: 'pet-move-fast', action: 'Move the focused companion by 40 pixels', keys: ['Shift+Arrow keys'], description: 'Focus the companion first. Movement is unavailable while its position is pinned.' },
     ],

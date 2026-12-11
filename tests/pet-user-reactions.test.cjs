@@ -14,6 +14,7 @@ function fixture({ disabled = false, quickOpen = false } = {}) {
   let effectDependencies, cleanup;
   const timers = new Map();
   const subscribers = new Set();
+  const settingsSubscribers = new Set();
   const refs = [];
   const notices = [];
   let quickState = { isOpen: quickOpen };
@@ -57,6 +58,9 @@ function fixture({ disabled = false, quickOpen = false } = {}) {
       if (name.endsWith('/quick-access-store')) return {
         useQuickAccessStore: { subscribe: callback => { subscribers.add(callback); return () => subscribers.delete(callback); } },
       };
+      if (name.endsWith('/settings-store')) return {
+        useSettingsStore: { subscribe: callback => { settingsSubscribers.add(callback); return () => settingsSubscribers.delete(callback); } },
+      };
       throw new Error('Unexpected import: ' + name);
     },
   }, { filename: sourcePath });
@@ -66,7 +70,10 @@ function fixture({ disabled = false, quickOpen = false } = {}) {
   };
   render();
   return {
-    notices, timers, subscribers, document, window, render,
+    notices, timers, subscribers, settingsSubscribers, document, window, render,
+    settings: (isOpen, wasOpen = false) => {
+      for (const callback of settingsSubscribers) callback({ isOpen }, { isOpen: wasOpen });
+    },
     cleanup: () => cleanup?.(),
     input: (options = {}) => document.emit('input', {
       target: new TextArea({ workspace: true }), isComposing: false, ...options,
@@ -180,4 +187,20 @@ test('rerenders use the latest callback without duplicating subscriptions or rep
   f.quick(true);
   assert.deepEqual(f.notices, []);
   assert.deepEqual(latest, ['search']);
+});
+
+test('Settings openings react once and share the ordinary-action cooldown', () => {
+  const f = fixture();
+  f.settings(true);
+  f.settings(true, true);
+  f.settings(false, true);
+  f.quick(true);
+  assert.deepEqual(f.notices, ['settings']);
+  f.advance(10_000);
+  f.settings(true);
+  assert.deepEqual(f.notices, ['settings', 'settings']);
+  f.render(true);
+  assert.equal(f.settingsSubscribers.size, 0);
+  f.settings(true);
+  assert.equal(f.notices.length, 2);
 });

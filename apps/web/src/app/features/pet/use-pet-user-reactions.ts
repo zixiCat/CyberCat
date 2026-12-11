@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useQuickAccessStore } from '../quick-access/quick-access-store';
+import { useSettingsStore } from '../settings/settings-store';
 import type { PetNoticeKind } from './pet-animation-policy';
 
 const NOTICE_COOLDOWN_MS = 10_000;
@@ -47,6 +48,9 @@ export function usePetUserReactions(onNotice: (kind: PetNoticeKind) => void, dis
     const unsubscribe = useQuickAccessStore.subscribe((state, previous) => {
       if (state.isOpen && !previous.isOpen) notify('search');
     });
+    const unsubscribeSettings = useSettingsStore.subscribe((state, previous) => {
+      if (state.isOpen && !previous.isOpen) notify('settings');
+    });
     document.addEventListener('input', input);
     document.addEventListener('compositionstart', cancelTyping);
     document.addEventListener('click', navigationClick);
@@ -54,6 +58,7 @@ export function usePetUserReactions(onNotice: (kind: PetNoticeKind) => void, dis
     return () => {
       cancelTyping();
       unsubscribe();
+      unsubscribeSettings();
       document.removeEventListener('input', input);
       document.removeEventListener('compositionstart', cancelTyping);
       document.removeEventListener('click', navigationClick);

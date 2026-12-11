@@ -178,14 +178,20 @@ actions. Touching her plays a response. After two minutes without input or activ
 work, she falls asleep; input or new work wakes her. No extra model calls are made
 for the companion.
 
-While idle, she also notices typing, switching tools and opening Quick search.
+Each action uses a small shuffled pool of fitting clips, avoiding immediate
+repeats when alternatives exist. Rapid Working/Thinking transitions share one
+busy clip, and a quick success waits for its first playback to finish. App results
+appear immediately. Quiet idle actions alternate with occasional broader variety.
+
+While idle, she also notices typing, switching tools, opening Quick search and Settings.
 These gentle reactions are spaced out and give way immediately to real work.
 
 Drag her to move, or focus her and use the arrow keys (Shift moves farther).
-Right-click or press **Alt+M** for pinning, sleep/wake, returning to the corner,
-hiding, animation sync, and character credits. Position and pinning survive reloads. **Alt+M**
-also restores a hidden companion. Video playback pauses when the page is hidden;
-reduced-motion preferences show a static portrait.
+Press **Alt+M** to hide or show her, or **Alt+Shift+M** for pinning, sleep/wake,
+returning to the corner, animation sync, and character credits. Right-click keeps
+the browser's normal behavior. Mouse and touch drags are separate from taps;
+position and pinning survive navigation and reloads. Video playback pauses when
+the page is hidden; reduced-motion preferences show a static portrait.
 
 This is a community character. The original animation files are unchanged and
 carry **CC BY-NC-SA 4.0** artwork terms, separate from the software license.
@@ -193,7 +199,7 @@ Creator attribution, source links and provenance are bundled in
 [the asset notice](apps/web/src/assets/pets/bigfish/NOTICE.md), also accessible
 from the companion's credits. The files are packaged locally for offline playback.
 
-Use **Settings → Sync animations**, the companion's **Sync animations** menu item,
+Use **Settings → Sync animations**, the companion options' **Sync animations** button,
 **Alt+U**, or find **Sync fish girl animations** in Quick search. The sync panel
 checks the latest revision of the same source repository and shows live progress.
 It downloads new or changed compatible animation files, checks their source hashes

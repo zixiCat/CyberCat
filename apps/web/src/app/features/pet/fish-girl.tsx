@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Button, Dropdown, Modal, type MenuProps } from 'antd';
+import { Button, Modal } from 'antd';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useSetState } from 'react-use';
 import { PetVideo, type PetPlaybackRequest } from './pet-video';
@@ -48,15 +48,15 @@ export const FishGirl = () => {
       const modal = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
       if (modal && modal.getBoundingClientRect().width > 0) return;
       event.preventDefault();
-      if (position.placement.hidden) position.setHidden(false);
-      else setState((state) => ({ optionsOpen: !state.optionsOpen }));
+      if (event.shiftKey) setState((state) => ({ optionsOpen: !state.optionsOpen }));
+      else position.setHidden(!position.placement.hidden);
     };
     document.addEventListener('visibilitychange', visibility);
     document.addEventListener('keydown', shortcut);
     return () => { document.removeEventListener('visibilitychange', visibility); document.removeEventListener('keydown', shortcut); };
   }, [position, setState]);
 
-  const runOption: MenuProps['onClick'] = ({ key }) => {
+  const runOption = (key: string) => {
     setState({ optionsOpen: false });
     if (key === 'pin') position.setPinned(!position.placement.pinned);
     if (key === 'sleep') { if (animation.sleeping) animation.wake(); else animation.sleep(); }
@@ -65,13 +65,12 @@ export const FishGirl = () => {
     if (key === 'credits') setState({ creditsOpen: true });
     if (key === 'sync') usePetSyncStore.getState().open();
   };
-  const items: MenuProps['items'] = [
+  const items = [
     { key: 'pin', label: position.placement.pinned ? 'Unpin position' : 'Pin position' },
     { key: 'sleep', label: animation.sleeping ? 'Wake up' : 'Sleep' },
     { key: 'reset', label: 'Return to corner' },
     { key: 'hide', label: 'Hide companion' },
     { key: 'sync', label: 'Sync animations · Alt+U' },
-    { type: 'divider' },
     { key: 'credits', label: `Character credits · ${clipCount} animations` },
   ];
 
@@ -100,29 +99,28 @@ export const FishGirl = () => {
           <AnimatePresence>
             {animation.status && <PetStatusBubble key={animation.status} status={animation.status} reducedMotion={reducedMotion} />}
           </AnimatePresence>
-          <Dropdown menu={{ items, onClick: runOption }} trigger={['contextMenu']} open={optionsOpen}
-            onOpenChange={(open) => setState({ optionsOpen: open })} autoFocus placement="topRight">
-            <Button type="text" className="pet-hitbox" aria-label="Fish girl companion"
-              aria-haspopup="menu" aria-expanded={optionsOpen} aria-keyshortcuts="Alt+M"
-              aria-description={`${animation.request.clip.label} · ${position.placement.pinned ? 'Pinned in place' : 'Drag to move'} · Right-click or Alt+M for options`}
-              {...position.dragHandlers}
-              onClick={() => { if (!position.consumeDragClick()) animation.touch(); }}
-              onKeyDown={(event) => {
-                if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-                  event.preventDefault(); setState({ optionsOpen: true });
-                }
-                if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
-                  event.preventDefault();
-                  const amount = event.shiftKey ? 40 : 10;
-                  position.moveBy(event.key === 'ArrowLeft' ? -amount : event.key === 'ArrowRight' ? amount : 0,
-                    event.key === 'ArrowUp' ? -amount : event.key === 'ArrowDown' ? amount : 0);
-                }
-              }} />
-          </Dropdown>
+          <Button type="text" className="pet-hitbox" aria-label="Fish girl companion"
+            aria-keyshortcuts="Alt+M Alt+Shift+M"
+            aria-description={`${animation.request.clip.label} · ${position.placement.pinned ? 'Pinned in place' : 'Drag to move'} · Alt+M to hide or show · Alt+Shift+M for options`}
+            {...position.dragHandlers}
+            onClick={() => { if (!position.consumeDragClick()) animation.touch(); }}
+            onKeyDown={(event) => {
+              if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+                event.preventDefault();
+                const amount = event.shiftKey ? 40 : 10;
+                position.moveBy(event.key === 'ArrowLeft' ? -amount : event.key === 'ArrowRight' ? amount : 0,
+                  event.key === 'ArrowUp' ? -amount : event.key === 'ArrowDown' ? amount : 0);
+              }
+            }} />
         </motion.div>
       )}
       </div>
       <PetSyncDialog />
+      <Modal open={optionsOpen} title="Companion options" footer={null} onCancel={() => setState({ optionsOpen: false })}>
+        <div className="flex flex-col gap-2.5">
+          {items.map((item) => <Button key={item.key} onClick={() => runOption(item.key)}>{item.label}</Button>)}
+        </div>
+      </Modal>
       <Modal open={creditsOpen} title="BigFish character credits" footer={null} onCancel={() => setState({ creditsOpen: false })}>
         <div className="flex flex-col gap-2.5">
           <p>{clipCount} available animations from <a href="https://github.com/PC2005-cloud/dsh-pet" target="_blank" rel="noreferrer">PC2005-cloud/dsh-pet</a>.
